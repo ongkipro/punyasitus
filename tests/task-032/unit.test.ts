@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import {
   getMobileBottomTabs,
+  getQuickActions,
   getSecondaryDrawerLinks,
   getSidebarNavItems,
 } from "../../apps/web/src/components/admin/navigation.ts";
@@ -172,6 +173,10 @@ describe("TASK-032: shadcn/ui Base UI lock & DEC-036 boundary guards", () => {
     expect(consoleDesktop.map((i) => i.href)).toContain("/console/tenants");
     expect(consoleDesktop.map((i) => i.href)).toContain("/console/jobs");
     expect(consoleDesktop.map((i) => i.href)).toContain("/console/health");
+
+    const dashboardQuickActions = getQuickActions("dashboard", "/dashboard/alpha-studio");
+    expect(dashboardQuickActions.length).toBeGreaterThanOrEqual(3);
+    expect(dashboardQuickActions.every((i) => i.href.startsWith("/dashboard/alpha-studio/"))).toBe(true);
   });
 
   it("excludes design-fixtures from production build output when dist exists", () => {

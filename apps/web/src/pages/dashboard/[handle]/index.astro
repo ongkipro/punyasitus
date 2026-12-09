@@ -619,6 +619,18 @@ const kpiCards = [
           </p>
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <a
+              href={`${basePath}/pages/new`}
+              class="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover md:min-h-9"
+            >
+              <span>Buat halaman baru</span>
+            </a>
+            <a
+              href={`${basePath}/catalog/new`}
+              class="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted md:min-h-9"
+            >
+              <span>Tambah {offeringLabel.toLowerCase()}</span>
+            </a>
+            <a
               href={publicSiteHref}
               target="_blank"
               rel="noopener noreferrer"

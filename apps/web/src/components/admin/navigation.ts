@@ -35,6 +35,7 @@ export interface NavItem {
   label: string;
   href: string;
   icon: NavIconId;
+  group?: string;
   badgeCount?: number;
 }
 
@@ -71,12 +72,13 @@ export function getSidebarNavItems(
     case "dashboard":
       // Strict 9-item WordPress-familiar cap (DESIGN.md §3.1)
       return [
-        { id: "home", label: "Beranda", href: base || "/", icon: "home" },
+        { id: "home", label: "Beranda", href: base || "/", icon: "home", group: "Utama" },
         {
           id: "leads",
           label: "Pesan Masuk",
           href: `${base}/leads`,
           icon: "inbox",
+          group: "Utama",
           badgeCount: unread > 0 ? unread : undefined,
         },
         {
@@ -84,153 +86,176 @@ export function getSidebarNavItems(
           label: offeringLabel,
           href: `${base}/catalog`,
           icon: "briefcase",
+          group: "Konten",
         },
         {
           id: "pages",
           label: "Halaman",
           href: `${base}/pages`,
           icon: "file-text",
+          group: "Konten",
         },
         {
           id: "articles",
           label: "Artikel",
           href: `${base}/posts`,
           icon: "newspaper",
+          group: "Konten",
         },
         {
           id: "media",
           label: "Media",
           href: `${base}/media`,
           icon: "image",
+          group: "Konten",
         },
         {
           id: "theme",
           label: "Tema",
           href: `${base}/appearance`,
           icon: "palette",
+          group: "Tampilan & Sistem",
         },
         {
           id: "plugins",
           label: "Plugin",
           href: `${base}/plugins`,
           icon: "plug",
+          group: "Tampilan & Sistem",
         },
         {
           id: "settings",
           label: "Pengaturan",
           href: `${base}/settings`,
           icon: "settings",
+          group: "Tampilan & Sistem",
         },
       ];
 
     case "agency":
       return [
-        { id: "home", label: "Beranda", href: base || "/agency", icon: "home" },
+        { id: "home", label: "Beranda", href: base || "/agency", icon: "home", group: "Portal Agensi" },
         {
           id: "clients",
           label: "Daftar Klien",
           href: `${base}/clients`,
           icon: "building",
+          group: "Portal Agensi",
         },
         {
           id: "billing",
           label: "Tagihan & Kuota",
           href: `${base}/billing`,
           icon: "receipt",
+          group: "Portal Agensi",
         },
         {
           id: "plugins",
           label: "Add-on Plugin",
           href: `${base}/plugins`,
           icon: "plug",
+          group: "Portal Agensi",
         },
         {
           id: "settings",
           label: "Akun & Keamanan",
           href: "/account",
           icon: "settings",
+          group: "Akun",
         },
       ];
 
     case "affiliate":
       return [
-        { id: "home", label: "Beranda", href: base || "/affiliate", icon: "home" },
+        { id: "home", label: "Beranda", href: base || "/affiliate", icon: "home", group: "Portal Afiliasi" },
         {
           id: "links",
           label: "Tautan Referral",
           href: `${base}#tautan`,
           icon: "link",
+          group: "Portal Afiliasi",
         },
         {
           id: "commissions",
           label: "Komisi",
           href: `${base}#komisi`,
           icon: "receipt",
+          group: "Portal Afiliasi",
         },
         {
           id: "payouts",
           label: "Pencairan",
           href: `${base}#pencairan`,
           icon: "wallet",
+          group: "Portal Afiliasi",
         },
         {
           id: "settings",
           label: "Akun & Keamanan",
           href: "/account",
           icon: "settings",
+          group: "Akun",
         },
       ];
 
     case "console":
       return [
-        { id: "home", label: "Ringkasan", href: base || "/console", icon: "home" },
+        { id: "home", label: "Ringkasan", href: base || "/console", icon: "home", group: "Operasional" },
         {
           id: "tenants",
           label: "Tenant",
           href: `${base}/tenants`,
           icon: "building",
+          group: "Operasional",
         },
         {
           id: "agencies",
           label: "Agensi",
           href: `${base}/agencies`,
           icon: "users",
+          group: "Operasional",
         },
         {
           id: "affiliates",
           label: "Afiliasi",
           href: `${base}/affiliates`,
           icon: "link",
+          group: "Operasional",
         },
         {
           id: "domains",
           label: "Domain & SSL",
           href: `${base}/domains`,
           icon: "globe",
+          group: "Infrastruktur",
         },
         {
           id: "queues",
           label: "Antrean & Jobs",
           href: `${base}/jobs`,
           icon: "layers",
+          group: "Infrastruktur",
         },
         {
           id: "audit",
           label: "Audit Log",
           href: `${base}/audit`,
           icon: "shield-check",
+          group: "Keamanan & Sistem",
         },
         {
           id: "status",
           label: "Status Layanan",
           href: `${base}/health`,
           icon: "activity",
+          group: "Keamanan & Sistem",
         },
         {
           id: "settings",
           label: "Pengaturan",
           href: `${base}/settings`,
           icon: "settings",
+          group: "Keamanan & Sistem",
         },
       ];
   }
@@ -382,6 +407,29 @@ export function getSecondaryDrawerLinks(
       { id: "forms", label: "Formulir", href: `${base}/forms`, icon: "file-text" },
       { id: "billing", label: "Langganan", href: `${base}/billing`, icon: "receipt" },
       { id: "security", label: "Akun & Keamanan", href: "/account/security", icon: "shield-check" },
+    ];
+  }
+  return [];
+}
+
+export function getQuickActions(
+  surface: AdminSurface,
+  basePath = "",
+): NavItem[] {
+  const base = basePath.replace(/\/+$/, "");
+  if (surface === "dashboard" && base.startsWith("/dashboard/")) {
+    return [
+      { id: "new-page", label: "Buat Halaman Baru", href: `${base}/pages/new`, icon: "file-text" },
+      { id: "new-post", label: "Tulis Artikel Baru", href: `${base}/posts/new`, icon: "newspaper" },
+      { id: "new-offering", label: "Tambah Penawaran Baru", href: `${base}/catalog/new`, icon: "briefcase" },
+      { id: "domains", label: "Kelola Domain Kustom", href: `${base}/settings/domains`, icon: "globe" },
+    ];
+  }
+  if (surface === "console") {
+    return [
+      { id: "console-operators", label: "Kelola Operator Platform", href: "/console/operators", icon: "users" },
+      { id: "console-incidents", label: "Pengumuman & Insiden", href: "/console/incidents", icon: "megaphone" },
+      { id: "console-abuse", label: "Antrean Moderasi & Abuse", href: "/console/abuse", icon: "shield-check" },
     ];
   }
   return [];

@@ -34,10 +34,15 @@ const {
   lifecycleReason,
   agencyClientContext,
   publicSiteHref,
-  userDisplayName,
+  userDisplayName: explicitUserDisplayName,
+  userEmail: explicitUserEmail,
   userRoleLabel,
   serviceAccess: explicitServiceAccess,
 } = Astro.props;
+
+const resolvedUserDisplayName =
+  explicitUserDisplayName ?? Astro.locals.authUser?.name ?? Astro.locals.authUser?.email ?? "Pengguna";
+const resolvedUserEmail = explicitUserEmail ?? Astro.locals.authUser?.email;
 
 const isDevFixtureRoute = Astro.url.pathname.startsWith("/_dev/");
 const showDevMaintenancePreview =
@@ -152,6 +157,20 @@ const isSetupStaffSession =
       />
     )}
     <title>{showDevMaintenancePreview ? "Situs dalam perbaikan" : `${title} — PunyaSitus`}</title>
+    <script is:inline>
+      (() => {
+        try {
+          const t = localStorage.getItem("ps-admin-theme");
+          const dark =
+            t === "dark" ||
+            (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch {
+          // Ignore storage restrictions
+        }
+      })();
+    </script>
   </head>
   <body class={showDevMaintenancePreview ? "m-0 p-0" : undefined}>
     {showDevMaintenancePreview ? (
@@ -161,7 +180,7 @@ const isSetupStaffSession =
         client:load
         workspaceName={workspaceName}
         workspaceSubtitle={workspaceSubtitle}
-        userDisplayName={userDisplayName}
+        userDisplayName={resolvedUserDisplayName}
         userRoleLabel={userRoleLabel}
         access={resolvedServiceAccess}
       />
@@ -180,7 +199,8 @@ const isSetupStaffSession =
         lifecycleReason={lifecycleReason}
         agencyClientContext={agencyClientContext}
         publicSiteHref={publicSiteHref}
-        userDisplayName={userDisplayName}
+        userDisplayName={resolvedUserDisplayName}
+        userEmail={resolvedUserEmail}
         userRoleLabel={userRoleLabel}
       >
         {isSetupStaffSession ? (

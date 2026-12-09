@@ -47,6 +47,23 @@ export default defineConfig({
   integrations: [react(), devDesignFixturesIntegration()],
   vite: {
     plugins: [tailwindcss()],
+    resolve: {
+      dedupe: ["react", "react-dom"],
+    },
+    optimizeDeps: {
+      include: [
+        "react",
+        "react-dom",
+        "lucide-react",
+        "@base-ui/react/alert-dialog",
+        "@base-ui/react/avatar",
+        "@base-ui/react/button",
+        "@base-ui/react/dialog",
+        "@base-ui/react/menu",
+        "@base-ui/react/separator",
+        "@base-ui/react/tooltip",
+      ],
+    },
     server: {
       allowedHosts:
         process.env.PUNYASITUS_ALLOW_DEV_HOSTS === "1"

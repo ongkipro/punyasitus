@@ -16,9 +16,14 @@ const {
   workspaceSubtitle = "Mitra Afiliasi PunyaSitus",
   activeNavId = "home",
   basePath = "/affiliate",
-  userDisplayName = "Mitra Afiliasi",
+  userDisplayName: explicitUserDisplayName,
+  userEmail: explicitUserEmail,
   userRoleLabel = "Mitra Afiliasi",
 } = Astro.props;
+
+const resolvedUserDisplayName =
+  explicitUserDisplayName ?? Astro.locals.authUser?.name ?? Astro.locals.authUser?.email ?? "Mitra Afiliasi";
+const resolvedUserEmail = explicitUserEmail ?? Astro.locals.authUser?.email;
 ---
 
 <!doctype html>
@@ -33,6 +38,20 @@ const {
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b51'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EAF%3C/text%3E%3C/svg%3E"
     />
     <title>{title} — Portal Afiliasi PunyaSitus</title>
+    <script is:inline>
+      (() => {
+        try {
+          const t = localStorage.getItem("ps-admin-theme");
+          const dark =
+            t === "dark" ||
+            (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch {
+          // Ignore storage restrictions
+        }
+      })();
+    </script>
   </head>
   <body>
     <AdminShell
@@ -42,7 +61,8 @@ const {
       workspaceSubtitle={workspaceSubtitle}
       activeNavId={activeNavId}
       basePath={basePath}
-      userDisplayName={userDisplayName}
+      userDisplayName={resolvedUserDisplayName}
+      userEmail={resolvedUserEmail}
       userRoleLabel={userRoleLabel}
     >
       <slot />
