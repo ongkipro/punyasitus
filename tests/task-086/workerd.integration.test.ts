@@ -21,7 +21,7 @@ import {
   listPlatformAuditEntries,
   PLATFORM_MIGRATIONS,
 } from "@punyasitus/db/platform";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleAffiliateBatchDetailRequest } from "../../apps/web/src/pages/api/affiliate/batches/[batchId].ts";
 import { handleAffiliateOverviewRequest } from "../../apps/web/src/pages/api/affiliate/overview.ts";
 import { handleConsoleAffiliateDetailRequest } from "../../apps/web/src/pages/api/console/affiliates/[affiliateId]/index.ts";
@@ -262,6 +262,17 @@ async function createReferredTenant(params: {
 }
 
 describe("TASK-086: Affiliate Self-Service Portal & Console Payout Management (workerd + D1)", () => {
+  // The scenario runs on a simulated Nov/Dec 2026 clock (`nowMs`), but Better Auth
+  // `getSession` checks `expires_at` against the wall clock. Pin the wall clock to the
+  // scenario so DEC-045 capped expiries are not judged by today's date.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    vi.setSystemTime(BASE_NOW_MS);
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
   beforeAll(async () => {
     await applyPlatformMigrations(env.PLATFORM_DB, PLATFORM_MIGRATIONS);
     await applySessionTwoFactorMigration(env.PLATFORM_DB);

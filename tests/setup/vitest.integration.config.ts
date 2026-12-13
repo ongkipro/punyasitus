@@ -12,5 +12,8 @@ export default defineConfig({
   test: {
     include: ["tests/**/workerd.integration.test.ts", "tests/**/*.integration.test.ts"],
     maxWorkers,
+    // workerd suites run real D1/Durable Object flows that exceed Vitest's 5 s
+    // default under load on slower hosts.
+    testTimeout: 60_000,
   },
 });

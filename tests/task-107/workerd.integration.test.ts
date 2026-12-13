@@ -28,7 +28,7 @@ import {
 import { PLATFORM_MIGRATIONS } from "@punyasitus/db/platform";
 import { clearHostResolutionCache, resolveTenantByHost } from "@punyasitus/db/routing/index";
 import { TENANT_MIGRATIONS } from "@punyasitus/db/tenant";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { evaluateRequestGate } from "../../apps/web/src/core/tenant.ts";
 import {
   executeAuthMiddleware,
@@ -284,6 +284,17 @@ async function seedTenantWithContent(params: {
 }
 
 describe("TASK-107 workerd integration — Owner Full-Website Export Archive & Self-Service Deletion with Undo", () => {
+  // The scenario runs on a simulated Nov/Dec 2026 clock (`nowMs`), but Better Auth
+  // `getSession` checks `expires_at` against the wall clock. Pin the wall clock to the
+  // scenario so DEC-045 capped expiries are not judged by today's date.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    vi.setSystemTime(Date.UTC(2026, 10, 23, 8, 0, 0)); // just after every test t0 (04:00–07:00 UTC)
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
   beforeAll(async () => {
     await applyPlatformMigrations(env.PLATFORM_DB, PLATFORM_MIGRATIONS);
     await applySessionTwoFactorMigration(env.PLATFORM_DB);

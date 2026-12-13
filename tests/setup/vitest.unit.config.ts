@@ -7,5 +7,8 @@ export default defineConfig({
     include: ["tests/**/unit.test.ts", "tests/**/*.unit.test.ts"],
     environment: "node",
     maxWorkers,
+    // Several unit suites run real SQLite drills and CLI subprocesses that exceed
+    // Vitest's 5 s default on slower hosts; hosted runners passed only by speed.
+    testTimeout: 60_000,
   },
 });

@@ -46,7 +46,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 const NOW_MS = Date.UTC(2026, 10, 24, 2, 0, 0);
 
 describe("TASK-101 Unit: Frozen-Core Boundary, Registry, Entitlement Security, Token Security, SSRF, HMAC & Formatter", () => {
-  it("enforces Frozen Core Zero-Edit Rule: git working tree touches ONLY allowed TASK-101 paths", () => {
+  it("enforces Frozen Core Zero-Edit Rule: git working tree touches no Frozen Core path", () => {
     const raw = execFileSync("git", ["status", "--porcelain=v1", "--untracked-files=all"], {
       cwd: REPO_ROOT,
       encoding: "utf8",
@@ -63,13 +63,10 @@ describe("TASK-101 Unit: Frozen-Core Boundary, Registry, Entitlement Security, T
       })
       .filter((p) => !p.startsWith(".delivery/"));
 
-    const isAllowedPath = (p: string): boolean =>
-      p.startsWith("packages/plugins/lead-notifier/") ||
-      p === "apps/web/src/core/plugin-registry.ts" ||
-      p === "docs/api/plugin-lead-notifier.md" ||
-      p.startsWith("tests/task-101/");
-
-    const violations = changedPaths.filter((p) => !isAllowedPath(p));
+    // Deny-list like TASK-099/TASK-100: an allow-list of TASK-101 paths failed on
+    // every unrelated working-tree edit once the task was merged into main.
+    const frozenCorePrefixes = ["packages/core/", "packages/db/", "packages/auth/", "apps/web/src/middleware/"];
+    const violations = changedPaths.filter((p) => frozenCorePrefixes.some((prefix) => p.startsWith(prefix)));
     expect(violations).toEqual([]);
   });
 
