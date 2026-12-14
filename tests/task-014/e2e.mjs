@@ -340,14 +340,18 @@ async function main() {
       "FloatingWhatsApp must emit ZERO React/Astro island hydration runtime",
     );
 
-    // Verify no JS asset files were bundled for FloatingWhatsApp (only tiny inline progressive script)
+    // Verify no JS asset files were bundled for FloatingWhatsApp (only tiny inline progressive script).
+    // The Layout's consent-gated AnalyticsHead script (TASK-022/TASK-076) is the one allowed chunk.
     const astroAssetsDir = path.join(fixtures.outDir, "_astro");
     const bundledJsFiles = fs.existsSync(astroAssetsDir)
-      ? fs.readdirSync(astroAssetsDir).filter((f) => f.endsWith(".js") || f.endsWith(".mjs"))
+      ? fs
+          .readdirSync(astroAssetsDir)
+          .filter((f) => f.endsWith(".js") || f.endsWith(".mjs"))
+          .filter((f) => !f.startsWith("AnalyticsHead.astro_astro_type_script_"))
       : [];
     assert(
       bundledJsFiles.length === 0,
-      `Expected 0 bundled client JS chunks for pure-HTML FloatingWhatsApp + Layout, found: ${bundledJsFiles.join(", ")}`,
+      `Expected 0 bundled client JS chunks for pure-HTML FloatingWhatsApp + Layout (besides consent-gated AnalyticsHead), found: ${bundledJsFiles.join(", ")}`,
     );
 
     const invalidHtml = fs.readFileSync(

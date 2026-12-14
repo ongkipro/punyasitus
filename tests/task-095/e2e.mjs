@@ -24,6 +24,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -200,6 +201,7 @@ async function main() {
         PUNYASITUS_ALLOW_DEV_HOSTS: "1",
         PUNYASITUS_DISABLE_DEV_TOOLBAR: "1",
       }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -444,7 +446,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     if (browser) await browser.close();
-    child.kill("SIGTERM");
+    await stopProcessGroup(child.pid);
   }
 }
 

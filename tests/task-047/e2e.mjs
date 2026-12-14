@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -253,6 +254,7 @@ async function run() {
     {
       cwd: webDir,
       env: cleanChildEnv({ PUNYASITUS_DISABLE_DEV_TOOLBAR: "1" }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -523,7 +525,10 @@ async function run() {
     // 4. /console/jobs — Redaction verification + Retry Failed Job + 1440/768/360px
     // =========================================================================
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${baseUrl}/console/jobs?status=all`, { waitUntil: "networkidle" });
+    // Scope to this run: the shared local state accumulates jobs from earlier runs (page limit 20).
+    await page.goto(`${baseUrl}/console/jobs?status=all&search=${encodeURIComponent(uniqueSuffix)}`, {
+      waitUntil: "networkidle",
+    });
     await page.waitForSelector('[data-testid="console-jobs-page"]');
 
     const jobsDomText = await page.locator("body").textContent();
@@ -578,9 +583,7 @@ async function run() {
     }
   } finally {
     if (browser) await browser.close();
-    server.kill("SIGTERM");
-    await new Promise((r) => setTimeout(r, 300));
-    if (!server.killed) server.kill("SIGKILL");
+    await stopProcessGroup(server.pid);
     if (process.exitCode && serverLogs) {
       console.error("--- astro dev logs ---\n" + serverLogs);
     }

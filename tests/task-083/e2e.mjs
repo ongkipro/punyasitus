@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -315,6 +316,7 @@ async function run() {
     {
       cwd: webDir,
       env: cleanChildEnv({ PUNYASITUS_DISABLE_DEV_TOOLBAR: "1" }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -508,7 +510,7 @@ async function run() {
     throw err;
   } finally {
     if (browser) await browser.close();
-    server.kill("SIGTERM");
+    await stopProcessGroup(server.pid);
   }
 }
 

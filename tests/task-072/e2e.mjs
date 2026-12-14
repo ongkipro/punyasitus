@@ -1,4 +1,4 @@
-/* global process, console, setTimeout, clearTimeout, document, window, fetch, Buffer, URL */
+/* global process, console, setTimeout, document, window, fetch, Buffer, URL */
 /**
  * TASK-072 E2E Browser Verification (Playwright Chromium at 360px & 1440px).
  *
@@ -27,6 +27,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -402,6 +403,7 @@ async function main() {
         PUNYASITUS_ALLOW_DEV_HOSTS: "1",
         PUNYASITUS_DISABLE_DEV_TOOLBAR: "1",
       }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -620,7 +622,10 @@ async function main() {
 
     // Click WhatsApp CTA on offering page
     await visitorPage.click('[data-testid="wa-cta-link"]');
-    await visitorPage.waitForTimeout(400);
+    // The keepalive wa_click POST races the wa.me navigation; closing the context early cancels it.
+    for (let waited = 0; eventPosts.length < 3 && waited < 5000; waited += 100) {
+      await visitorPage.waitForTimeout(100);
+    }
     await visitorCtx.close();
 
     assert(visitorErrors.length === 0, `Public visitor errors: ${visitorErrors.join("; ")}`);
@@ -825,17 +830,7 @@ async function main() {
     if (compiledSite?.tmpRoot) {
       fs.rmSync(compiledSite.tmpRoot, { recursive: true, force: true });
     }
-    child.kill("SIGTERM");
-    await new Promise((resolve) => {
-      const t = setTimeout(() => {
-        child.kill("SIGKILL");
-        resolve();
-      }, 4000);
-      child.once("exit", () => {
-        clearTimeout(t);
-        resolve();
-      });
-    });
+    await stopProcessGroup(child.pid);
   }
 }
 

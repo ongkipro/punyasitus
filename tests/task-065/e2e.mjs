@@ -37,6 +37,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -51,6 +52,9 @@ const MOCK_GTM_URL = "https://mock-gtm.test/gtm.js";
 const MOCK_GTM_NS_URL = "https://mock-gtm.test/ns.html";
 const MOCK_META_URL = "https://mock-meta.test/fbevents.js";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const HUMAN_CHROME_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`ASSERTION FAILED: ${msg}`);
@@ -474,6 +478,7 @@ async function startPublicSiteProxyServer({ outDir, astroPort, tenantHost, nonce
               Origin: `https://${tenantHost}`,
               "Content-Type": ct,
               "Sec-Fetch-Site": "same-origin",
+              "User-Agent": req.headers["user-agent"] || HUMAN_CHROME_UA,
               "CF-Connecting-IP": "203.0.113.65",
               ...(idem ? { "Idempotency-Key": String(idem) } : {}),
             },
@@ -595,6 +600,7 @@ async function main() {
         PUNYASITUS_ALLOW_DEV_HOSTS: "1",
         PUNYASITUS_DISABLE_DEV_TOOLBAR: "1",
       }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -698,7 +704,11 @@ async function main() {
       eventPosts,
     });
 
-    const pubCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    // Human UA: TASK-072 drops headless/bot User-Agents from aggregate counters by design.
+    const pubCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      userAgent: HUMAN_CHROME_UA,
+    });
     const pubPage = await pubCtx.newPage();
     const pubPageErrors = [];
     const cspViolations = [];
@@ -1026,8 +1036,7 @@ async function main() {
     if (compiledSite?.tmpRoot) {
       fs.rmSync(compiledSite.tmpRoot, { recursive: true, force: true });
     }
-    child.kill("SIGTERM");
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await stopProcessGroup(child.pid);
   }
 }
 

@@ -8,6 +8,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import zlib from "node:zlib";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -426,6 +427,7 @@ async function run() {
     {
       cwd: webDir,
       env: cleanChildEnv({ PUNYASITUS_DISABLE_DEV_TOOLBAR: "1" }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -848,7 +850,7 @@ async function run() {
   } finally {
     if (browser) await browser.close();
     if (fixtureServer) fixtureServer.close();
-    server.kill("SIGTERM");
+    await stopProcessGroup(server.pid);
     if (fixtureTmpRoot && fs.existsSync(fixtureTmpRoot)) {
       fs.rmSync(fixtureTmpRoot, { recursive: true, force: true });
     }

@@ -1,4 +1,4 @@
-/* global process, console, Buffer, setTimeout, clearTimeout, document, window, getComputedStyle, fetch, URL */
+/* global process, console, Buffer, setTimeout, document, window, getComputedStyle, fetch, URL */
 import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -8,6 +8,7 @@ import net from "node:net";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -538,6 +539,7 @@ async function run() {
     {
       cwd: webDir,
       env: cleanChildEnv({ PUNYASITUS_DISABLE_DEV_TOOLBAR: "1" }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -892,17 +894,7 @@ async function run() {
   } finally {
     if (browser) await browser.close().catch(() => {});
     if (fixtureServer) fixtureServer.close();
-    server.kill("SIGTERM");
-    await new Promise((resolve) => {
-      const t = setTimeout(() => {
-        server.kill("SIGKILL");
-        resolve();
-      }, 4000);
-      server.once("exit", () => {
-        clearTimeout(t);
-        resolve();
-      });
-    });
+    await stopProcessGroup(server.pid);
     if (fixtureTmpRoot && fs.existsSync(fixtureTmpRoot)) {
       fs.rmSync(fixtureTmpRoot, { recursive: true, force: true });
     }

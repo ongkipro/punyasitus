@@ -1,10 +1,11 @@
-/* global process, console, setTimeout, clearTimeout, document, window, getComputedStyle */
+/* global process, console, setTimeout, document, window, getComputedStyle */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -110,6 +111,7 @@ async function main() {
         PUNYASITUS_ALLOW_DEV_HOSTS: "1",
         PUNYASITUS_DISABLE_DEV_TOOLBAR: "1",
       }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -384,17 +386,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     if (browser) await browser.close();
-    child.kill("SIGTERM");
-    await new Promise((resolve) => {
-      const t = setTimeout(() => {
-        child.kill("SIGKILL");
-        resolve();
-      }, 4000);
-      child.once("exit", () => {
-        clearTimeout(t);
-        resolve();
-      });
-    });
+    await stopProcessGroup(child.pid);
   }
 }
 

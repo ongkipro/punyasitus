@@ -34,6 +34,7 @@ import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
@@ -641,6 +642,7 @@ async function main() {
     {
       cwd: webDir,
       env: cleanChildEnv({ APP_ENV: "local", ASTRO_TELEMETRY_DISABLED: "1" }),
+      detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     },
   );
@@ -1057,8 +1059,7 @@ async function main() {
     if (compiledSite?.tmpRoot) {
       fs.rmSync(compiledSite.tmpRoot, { recursive: true, force: true });
     }
-    child.kill("SIGTERM");
-    await new Promise((r) => setTimeout(r, 400));
+    await stopProcessGroup(child.pid);
   }
 }
 
