@@ -1,60 +1,14 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import { cleanChildEnv, seedLocalPlatformDb } from "./local-d1.mjs";
+import { stopProcessGroup } from "./process-group.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const webDir = path.join(root, "apps/web");
-
-function seedLocalPlatformDb(persistToDir) {
-  const migrate = spawnSync(
-    "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "d1",
-      "migrations",
-      "apply",
-      "punyasitus-platform",
-      "--local",
-      "--persist-to",
-      persistToDir,
-    ],
-    { cwd: webDir, env: cleanChildEnv(), encoding: "utf8" },
-  );
-  if (migrate.status !== 0) {
-    throw new Error(`D1 migrate failed for ${persistToDir}:\n${migrate.stdout}\n${migrate.stderr}`);
-  }
-
-  const now = Date.now();
-  const seedSql = [
-    `INSERT OR IGNORE INTO organizations (id, name, slug, created_at, updated_at) VALUES ('org_probe_alpha', 'Alpha Studio', 'alpha-studio', ${now}, ${now});`,
-    `INSERT OR REPLACE INTO tenants (id, organization_id, handle, name, vertical, status, operator_hold, cache_version, schema_version, version, created_at, updated_at) VALUES ('01JFX00000000000000000000A', 'org_probe_alpha', 'alpha-studio', 'Alpha Studio', 'compro', 'active', 0, 1, 1, 1, ${now}, ${now});`,
-    `INSERT OR REPLACE INTO tenant_hosts (host, tenant_id, kind, status, ssl_status, is_primary, verified_at, version, created_at, updated_at) VALUES ('alpha-studio.situsku.click', '01JFX00000000000000000000A', 'subdomain', 'active', 'active', 1, ${now}, 1, ${now}, ${now});`,
-  ].join(" ");
-
-  const seed = spawnSync(
-    "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "d1",
-      "execute",
-      "punyasitus-platform",
-      "--local",
-      "--persist-to",
-      persistToDir,
-      "--command",
-      seedSql,
-    ],
-    { cwd: webDir, env: cleanChildEnv(), encoding: "utf8" },
-  );
-  if (seed.status !== 0) {
-    throw new Error(`D1 seed failed for ${persistToDir}:\n${seed.stdout}\n${seed.stderr}`);
-  }
-}
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -101,22 +55,7 @@ function httpGet(port, pathname, hostHeader) {
   });
 }
 
-function cleanChildEnv(extra = {}) {
-  const env = { ...process.env, ...extra };
-  for (const key of Object.keys(env)) {
-    if (
-      key === "AI_AGENT" ||
-      key === "CLAUDECODE" ||
-      key === "CODEX_SANDBOX" ||
-      key.startsWith("ANTIGRAVITY_")
-    ) {
-      delete env[key];
-    }
-  }
-  return env;
-}
-
-async function waitForServer(port, timeoutMs = 25_000) {
+async function waitForServer(port, timeoutMs = 60_000) { // cold Vite dep optimization reloads the dev server
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
@@ -160,6 +99,8 @@ async function runWithServer(label, command, args, envExtra = {}) {
     cwd: webDir,
     env: cleanChildEnv(envExtra),
     stdio: ["ignore", "pipe", "pipe"],
+    // Own process group so stopProcessGroup() reaches astro/workerd, not just `pnpm exec`.
+    detached: true,
   });
   let logs = "";
   child.stdout.on("data", (d) => {
@@ -176,17 +117,7 @@ async function runWithServer(label, command, args, envExtra = {}) {
     console.error(`[${label}] Logs:\n${logs.slice(-2500)}`);
     throw err;
   } finally {
-    child.kill("SIGTERM");
-    await new Promise((resolve) => {
-      const timer = setTimeout(() => {
-        child.kill("SIGKILL");
-        resolve();
-      }, 4000);
-      child.once("exit", () => {
-        clearTimeout(timer);
-        resolve();
-      });
-    });
+    await stopProcessGroup(child.pid);
   }
 }
 

@@ -17,10 +17,10 @@
     "test:integration": "bash scripts/dev/heavy.sh --label integration -- vitest run --config tests/setup/vitest.integration.config.ts",
     "test:e2e": "bash scripts/dev/heavy.sh --label e2e -- bash -c 'set -euo pipefail; node scripts/dev/probe-dev-servers.mjs; for f in tests/*/e2e.mjs; do [ -f \"$f\" ] && node \"$f\"; done'",
     "test:performance": "node scripts/dev/wrangler-dry-run.mjs --budget-only",
-    "test:security": "node -e \"console.log('test:security suite arrives in TASK-078')\"",
+    "test:security": "node scripts/security/run-security-suite.mjs",
     "build": "bash scripts/dev/heavy.sh --label build -- node scripts/dev/wrangler-dry-run.mjs",
-    "db:migrate": "node -e \"console.log('db:migrate migrations arrive in TASK-001')\"",
-    "db:seed": "node -e \"console.log('db:seed fixtures arrive in TASK-001')\"",
+    "db:migrate": "node scripts/dev/local-d1.mjs migrate",
+    "db:seed": "node scripts/dev/local-d1.mjs seed",
     "spec:check": "python3 scripts/check-spec.py && python3 scripts/test-check-spec.py"
   },
   "devDependencies": {

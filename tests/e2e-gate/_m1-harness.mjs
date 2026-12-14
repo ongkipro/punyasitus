@@ -1,4 +1,4 @@
-/* global process, setTimeout, clearTimeout, Buffer */
+/* global process, setTimeout, Buffer */
 import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { splitMigrationStatements } from "../../packages/db/src/connections/sql-splitter.ts";
+import { stopProcessGroup } from "../../scripts/dev/process-group.mjs";
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 export const WEB_DIR = path.join(REPO_ROOT, "apps/web");
@@ -257,6 +258,8 @@ export async function startBuiltWranglerServer(persistDir, port) {
       cwd: WEB_DIR,
       env: cleanChildEnv({ CI: "true" }),
       stdio: ["ignore", "pipe", "pipe"],
+      // Own process group so stopProcessGroup() reaches wrangler/workerd, not just `pnpm exec`.
+      detached: true,
     },
   );
 
@@ -271,7 +274,7 @@ export async function startBuiltWranglerServer(persistDir, port) {
   try {
     await waitForBuiltWorker(port);
   } catch (err) {
-    child.kill("SIGTERM");
+    await stopProcessGroup(child.pid);
     throw new Error(
       `${err instanceof Error ? err.message : String(err)}\n--- wrangler dev logs ---\n${logs.slice(-3000)}`,
       { cause: err },
@@ -282,18 +285,7 @@ export async function startBuiltWranglerServer(persistDir, port) {
     port,
     getLogs: () => logs,
     async stop() {
-      if (child.exitCode !== null) return;
-      child.kill("SIGTERM");
-      await new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          child.kill("SIGKILL");
-          resolve();
-        }, 5000);
-        child.once("exit", () => {
-          clearTimeout(timer);
-          resolve();
-        });
-      });
+      await stopProcessGroup(child.pid);
     },
   };
 }
