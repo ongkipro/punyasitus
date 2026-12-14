@@ -157,20 +157,22 @@ const isSetupStaffSession =
       />
     )}
     <title>{showDevMaintenancePreview ? "Situs dalam perbaikan" : `${title} — PunyaSitus`}</title>
-    <script is:inline>
-      (() => {
-        try {
-          const t = localStorage.getItem("ps-admin-theme");
-          const dark =
-            t === "dark" ||
-            (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.classList.toggle("dark", dark);
-          document.documentElement.style.colorScheme = dark ? "dark" : "light";
-        } catch {
-          // Ignore storage restrictions
-        }
-      })();
-    </script>
+    {!showDevMaintenancePreview && (
+      <script is:inline>
+        (() => {
+          try {
+            const t = localStorage.getItem("ps-admin-theme");
+            const dark =
+              t === "dark" ||
+              (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            document.documentElement.classList.toggle("dark", dark);
+            document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          } catch {
+            // Ignore storage restrictions
+          }
+        })();
+      </script>
+    )}
   </head>
   <body class={showDevMaintenancePreview ? "m-0 p-0" : undefined}>
     {showDevMaintenancePreview ? (

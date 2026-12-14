@@ -536,6 +536,8 @@
 }
 
 .ps-badge--link {
+  /* Linked badges are tap targets: keep the 44px public-page minimum (DESIGN.md, TASK-036). */
+  min-height: 2.75rem;
   text-decoration: none;
   color: inherit;
   transition: border-color 140ms ease, background-color 140ms ease;

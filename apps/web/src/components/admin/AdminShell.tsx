@@ -276,7 +276,7 @@ export function AdminShell({
           >
             <div
               className={cn(
-                "flex h-16 items-center border-b border-sidebar-border px-2",
+                "flex h-14 items-center border-b border-sidebar-border px-2",
                 sidebarCollapsed ? "justify-center" : "justify-center lg:justify-between lg:px-4",
               )}
             >
@@ -408,7 +408,7 @@ export function AdminShell({
             <header
               data-slot="admin-topbar"
               className={cn(
-                "sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 px-4 transition-shadow md:h-16 md:gap-3 md:px-6",
+                "sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-card/95 px-4 transition-shadow md:gap-3 md:px-6",
                 headerScrolled && "shadow-xs",
               )}
             >

@@ -62,7 +62,44 @@ export default defineConfig({
         "@base-ui/react/menu",
         "@base-ui/react/separator",
         "@base-ui/react/tooltip",
+        "@base-ui/react/input",
+        "@base-ui/react/merge-props",
+        "@base-ui/react/switch",
+        "@base-ui/react/use-render",
+        "@tiptap/extension-image",
+        "@tiptap/extension-link",
+        "@tiptap/extension-table",
+        "@tiptap/react",
+        "@tiptap/starter-kit",
+        "class-variance-authority",
+        "clsx",
+        "@punyasitus/core > pdf-lib",
+        "tailwind-merge",
+        "@punyasitus/core > zod",
       ],
+    },
+    // Pre-bundle server-only deps for the workerd SSR environment up front. Lazy discovery
+    // reloads the dev server mid-request and renders with a second React copy
+    // ("Cannot read properties of null (reading 'useState')").
+    environments: {
+      ssr: {
+        optimizeDeps: {
+          include: [
+            "@astrojs/cloudflare/handler",
+            "@punyasitus/auth > better-auth",
+            "@punyasitus/auth > better-auth/adapters/drizzle",
+            "@punyasitus/auth > better-auth/api",
+            "@punyasitus/auth > better-auth/crypto",
+            "@punyasitus/auth > better-auth/plugins/access",
+            "@punyasitus/auth > better-auth/plugins/organization",
+            "@punyasitus/auth > better-auth/plugins/organization/access",
+            "@punyasitus/auth > better-auth/plugins/two-factor",
+            "drizzle-orm",
+            "drizzle-orm/d1",
+            "drizzle-orm/sqlite-core",
+          ],
+        },
+      },
     },
     server: {
       allowedHosts:
