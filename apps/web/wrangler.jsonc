@@ -96,5 +96,72 @@
   ],
   "triggers": {
     "crons": ["7 * * * *"]
+  },
+  // Isolated staging (infra/cloudflare/topology.json `environments.staging`, EXT-01).
+  // Build with CLOUDFLARE_ENV=staging; deploys as `punyasitus-web-staging`. Bindings and vars are
+  // non-inheritable, so every binding is redeclared against the `*-staging` resources.
+  "env": {
+    "staging": {
+      "vars": {
+        "APP_ENV": "staging",
+        "PLATFORM_DOMAIN": "staging.punyasitus.com",
+        "SAAS_ZONE": "situsku-staging.click"
+      },
+      "d1_databases": [
+        {
+          "binding": "PLATFORM_DB",
+          "database_name": "punyasitus-platform-staging",
+          "database_id": "76ef5ecb-f1a5-4c9a-8648-10ed660b5d00",
+          "migrations_dir": "../../packages/db/migrations/platform"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "TENANT_STORE",
+            "class_name": "TenantStore"
+          }
+        ]
+      },
+      "r2_buckets": [
+        {
+          "binding": "MEDIA_BUCKET",
+          "bucket_name": "punyasitus-media-staging"
+        },
+        {
+          "binding": "BACKUP_BUCKET",
+          "bucket_name": "punyasitus-backup-staging"
+        }
+      ],
+      "images": {
+        "binding": "IMAGES"
+      },
+      "queues": {
+        "producers": [
+          {
+            "binding": "JOBS_QUEUE",
+            "queue": "punyasitus-jobs-staging"
+          }
+        ],
+        "consumers": [
+          {
+            "queue": "punyasitus-jobs-staging",
+            "max_batch_size": 10,
+            "max_batch_timeout": 5,
+            "max_retries": 3,
+            "dead_letter_queue": "punyasitus-jobs-dlq-staging"
+          }
+        ]
+      },
+      "ai": {
+        "binding": "AI"
+      },
+      "send_email": [
+        {
+          "name": "EMAIL",
+          "allowed_sender_addresses": ["noreply@notif.punyasitus.com"]
+        }
+      ]
+    }
   }
 }

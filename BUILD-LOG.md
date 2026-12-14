@@ -6,6 +6,15 @@ Record only durable implementation changes, validation evidence, and gotchas tha
 
 > Wave 0 through Wave 5 implementation entries (`TASK-023`, Wave 1–2 incl. `TASK-067`, and Wave 3–5 through `TASK-096`) are archived in [`docs/archive/BUILD-LOG-2026-wave0-5.md`](docs/archive/BUILD-LOG-2026-wave0-5.md).
 
+## 2026-12-15 — Per-task e2e suite repair, shell regressions, and staging provisioning (EXT-01 partial)
+
+- **Per-task e2e (79 `tests/*/e2e.mjs`, not run by hosted CI):** 33 scripts hung after PASS because `pnpm exec` does not forward SIGTERM to `astro dev`/`workerd`. Invariant: spawn dev servers `detached: true` and stop them with `stopProcessGroup()` (`scripts/dev/process-group.mjs`), which waits until the whole group is gone so `workerd` releases SQLite. Check: a sequential run of all 79 exits with zero leftover `workerd` processes.
+- **`astro dev` 500 `Cannot read properties of null (reading 'useState')`:** lazy Vite dependency discovery in the workerd SSR environment reloads the server mid-request with a second React copy. `apps/web/astro.config.mjs` now pre-bundles client and SSR deps (`environments.ssr.optimizeDeps.include`; packages owned by workspace libraries use the `@punyasitus/<pkg> > <dep>` form). The config hash also changes with `PUNYASITUS_*` env vars, so each differently configured run re-optimizes once at startup.
+- **Regressions fixed (`5114a3d`):** admin topbar back to 56px at every breakpoint (DESIGN.md), Maintenance 503 preview ships zero JS, `.ps-badge--link` keeps a 44px tap target.
+- **Stale tests fixed (`9d59cd5`):** `task-014` (consent-gated `AnalyticsHead` chunk), `task-065` (TASK-072 drops headless/bot User-Agents, so harness proxies must forward a human UA), `task-072` (wait for the keepalive `wa_click` POST before closing the context), `task-047` (scope to this run's jobs in the shared local state).
+- **Host gotcha:** an ephemeral port range of `1024–65535` can hand tests a Chromium-blocked port (`ERR_UNSAFE_PORT`, e.g. 6697); the Linux default `32768–60999` avoids it.
+- **Staging (owner-authorized, `punyasitus` account, nothing deployed):** D1 `punyasitus-platform-staging` (`apac`, `0001..0033` applied), Queues `punyasitus-jobs-staging` + `punyasitus-jobs-dlq-staging`, `wrangler.jsonc` `env.staging` (build with `CLOUDFLARE_ENV=staging`; deploys as `punyasitus-web-staging`). R2 is not enabled on the account yet, so the two staging buckets are pending.
+
 ## 2026-11-24 — Wave 6 (`TASK-063`) Phase 1 Integration Checkpoint M1 Complete (85/85 = 100% M1, 77.3% Total)
 
 - Landed `TASK-063` (`086b018`, `REQ-041`, R3, `RUN-20261123T182932Z-38170676`) with 100% Allowed Paths compliance and Round-3 independent R3 `VERDICT: APPROVE` (`pi-claude-sonnet-5-5`).
