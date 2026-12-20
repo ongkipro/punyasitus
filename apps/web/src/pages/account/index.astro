@@ -1,14 +1,24 @@
 ---
 import { env } from "cloudflare:workers";
 import { listAccountSessions, type ActiveSessionDto } from "@punyasitus/auth";
+import { listUserTenantsForMcpConsent } from "@punyasitus/db/mcp/index";
 import DashboardLayout from "@/layouts/DashboardLayout.astro";
 import { AccountSettings } from "./_AccountSettings";
 
 const authUser = Astro.locals.authUser;
 const authSession = Astro.locals.authSession;
 
+Astro.response.headers.set("Cache-Control", "private, no-store");
+let sites: { handle: string; name: string }[] | null = null;
 let initialSessions: readonly ActiveSessionDto[] = [];
 if (authUser && authSession && env.PLATFORM_DB) {
+  // Return only direct memberships. Setup and agency access have separate entry gates.
+  const memberships = await listUserTenantsForMcpConsent(env.PLATFORM_DB, authUser.id).catch(() => null);
+  if (memberships) {
+    sites = memberships
+      .filter(({ dbRole, status }) => ["owner", "admin", "editor"].includes(dbRole) && status !== "purging")
+      .map(({ handle, name }) => ({ handle, name }));
+  }
   try {
     initialSessions = await listAccountSessions(env.PLATFORM_DB, {
       userId: authUser.id,
@@ -25,13 +35,14 @@ if (authUser && authSession && env.PLATFORM_DB) {
   surface="dashboard"
   workspaceName="Akun PunyaSitus"
   workspaceSubtitle="Profil & keamanan akun pribadi"
-  activeNavId="settings"
+  activeNavId="profile"
   basePath="/account"
   userDisplayName={authUser?.name ?? "Tamu"}
-  userRoleLabel={authUser ? "Pengguna Terverifikasi" : "Sesi Berakhir"}
+  userRoleLabel={authUser ? (authUser.emailVerified ? "Email terverifikasi" : "Email belum terverifikasi") : "Sesi berakhir"}
 >
   <AccountSettings
     client:load
+    sites={sites}
     initialUser={authUser}
     initialSessions={initialSessions}
   />

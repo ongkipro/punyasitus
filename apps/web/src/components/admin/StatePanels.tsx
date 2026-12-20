@@ -59,12 +59,14 @@ export function EmptyStatePanel({
   description,
   actionLabel,
   actionHref = "#buat-baru",
+  onReset,
 }: {
   variant?: "first-run" | "filtered";
   title?: string;
   description?: string;
   actionLabel?: string;
   actionHref?: string;
+  onReset?: () => void;
 }) {
   const isFiltered = variant === "filtered";
   const resolvedTitle =
@@ -96,7 +98,8 @@ export function EmptyStatePanel({
           <Button
             variant={isFiltered ? "outline" : "default"}
             className="min-h-11 md:min-h-9"
-            render={<a href={actionHref} />}
+            render={onReset ? undefined : <a href={actionHref} />}
+            onClick={onReset}
           >
             {resolvedAction}
           </Button>

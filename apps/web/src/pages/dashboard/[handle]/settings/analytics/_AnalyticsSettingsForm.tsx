@@ -774,25 +774,25 @@ export function AnalyticsSettingsForm({
                   <p className="text-muted-foreground">{row.triggerRuleId}</p>
                   <dl className="space-y-1.5 rounded bg-muted/40 px-2.5 py-2">
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-[11px] text-muted-foreground">GA4 (Analitik)</dt>
+                      <dt className="text-xs text-muted-foreground">GA4 (Analitik)</dt>
                       <dd className="font-mono font-medium text-foreground">
                         {row.providers.ga4.eventName}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-[11px] text-muted-foreground">Meta Pixel (Pemasaran)</dt>
+                      <dt className="text-xs text-muted-foreground">Meta Pixel (Pemasaran)</dt>
                       <dd className="font-mono font-medium text-foreground">
                         {row.providers.meta.eventName}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <dt className="text-[11px] text-muted-foreground">TikTok Pixel (Pemasaran)</dt>
+                      <dt className="text-xs text-muted-foreground">TikTok Pixel (Pemasaran)</dt>
                       <dd className="font-mono font-medium text-foreground">
                         {row.providers.tiktok.eventName}
                       </dd>
                     </div>
                   </dl>
-                  <p className="border-t border-border pt-2 text-[11px] text-muted-foreground">
+                  <p className="border-t border-border pt-2 text-xs text-muted-foreground">
                     Privasi: {row.piiPolicyId}
                   </p>
                 </div>

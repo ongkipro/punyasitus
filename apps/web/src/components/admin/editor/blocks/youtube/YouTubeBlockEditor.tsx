@@ -396,7 +396,7 @@ export function YouTubeBlockEditor({
           {/* 5. Zero-Network Editor Preview Card */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 Pratinjau Kartu Video (Tanpa Koneksi Eksternal)
               </p>
               {validatedVideoId && (

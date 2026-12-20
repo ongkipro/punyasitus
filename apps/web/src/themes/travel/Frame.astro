@@ -1,0 +1,57 @@
+---
+import "./styles/theme.css";
+import {
+  filterExpiredTourDeparturesAtRender,
+  type BlueprintTourDepartureRow,
+} from "@punyasitus/core/presets/blueprints";
+import type { TenantShellData } from "../../core/public-data.ts";
+
+export interface Props {
+  readonly shell: TenantShellData;
+  readonly routeKind: string;
+  readonly isFocused: boolean;
+  readonly skKemenagPpiu?: string | null;
+  readonly tourDepartures?: readonly BlueprintTourDepartureRow[];
+  readonly renderNow?: Date | string;
+}
+
+const {
+  shell, routeKind, isFocused,
+  skKemenagPpiu = null,
+  tourDepartures = [],
+  renderNow,
+} = Astro.props;
+
+const cleanPpiu = skKemenagPpiu?.trim() || null;
+const activeDepartures = filterExpiredTourDeparturesAtRender(tourDepartures, renderNow);
+---
+
+<div
+  class="tr-theme-root"
+  data-ps-platform-theme="travel"
+  data-ps-style-variant={shell.themeStyle.variants.styleVariant}
+  data-ps-route-kind={routeKind}
+  data-active-departures-count={String(activeDepartures.length)}
+  data-testid="platform-theme-travel"
+>
+  {!isFocused && (
+    <div class="tr-trust-ribbon" data-testid="travel-trust-ribbon">
+      <div class="ps-container tr-trust-inner">
+        <span class="tr-trust-title">
+          {cleanPpiu
+            ? `${shell.business.name} · SK Kemenag PPIU/PIHK ${cleanPpiu}`
+            : `${shell.business.name} · Biro Perjalanan & Paket Wisata`}
+        </span>
+        <ul class="tr-trust-items">
+          <li>Rincian Paket &amp; Jadwal Keberangkatan</li>
+          {activeDepartures.length > 0 && (
+            <li>{activeDepartures.length} Jadwal Aktif</li>
+          )}
+          {shell.business.city && <li>{shell.business.city}</li>}
+        </ul>
+      </div>
+    </div>
+  )}
+
+  <slot />
+</div>

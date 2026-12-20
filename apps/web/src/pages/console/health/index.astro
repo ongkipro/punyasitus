@@ -60,13 +60,6 @@ const initialSnapshot = await readPlatformHealthSnapshot(platformDb, {
   nowMs,
 });
 
-const navLinks = [
-  { href: "/console", label: "Ringkasan", current: false },
-  { href: "/console/operators", label: "Operator", current: false },
-  { href: "/console/audit", label: "Audit Log", current: false },
-  { href: "/console/health", label: "Kesehatan", current: true },
-  { href: "/console/settings", label: "Pengaturan", current: false },
-];
 ---
 
 <ConsoleLayout
@@ -91,30 +84,7 @@ const navLinks = [
       </span>
     </section>
 
-    <nav
-      aria-label="Navigasi modul console"
-      data-testid="console-section-nav"
-      class="flex flex-wrap items-center gap-2 border-b border-border pb-3"
-    >
-      {
-        navLinks.map((link) => (
-          <a
-            href={link.href}
-            aria-current={link.current ? "page" : undefined}
-            class:list={[
-              "inline-flex min-h-11 items-center rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9",
-              link.current
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted",
-            ]}
-          >
-            {link.label}
-          </a>
-        ))
-      }
-    </nav>
-
-    <header class="space-y-1">
+<header class="space-y-1">
       <h1 class="text-2xl font-semibold tracking-tight text-foreground">
         Kesehatan &amp; Status Dependensi Platform
       </h1>

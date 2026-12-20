@@ -242,6 +242,16 @@ async function main() {
       }
     }
 
+    // Search and status filters must reset together, with keyboard focus restored.
+    const search = page.locator("#fixture-search");
+    const filters = page.getByRole("group", { name: "Filter status" }).getByRole("button");
+    await filters.nth(1).press("Space");
+    await search.fill("no-such-record");
+    await page.getByRole("button", { name: "Reset filter" }).press("Enter");
+    assert(await search.inputValue() === "", "Reset must clear the search");
+    assert(await search.evaluate((el) => el === document.activeElement), "Reset must restore focus");
+    assert(await filters.first().getAttribute("aria-pressed") === "true", "Reset must restore all statuses");
+
     // 2. Mobile "Lainnya" Sheet drawer keyboard Escape + focus restoration at 360px
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto(`${baseUrl}/_dev/design-fixtures/dashboard`, { waitUntil: "networkidle" });
@@ -266,6 +276,25 @@ async function main() {
       focusedAfterEsc === "mobile-more-trigger",
       `Focus must return to mobile-more-trigger after Escape, got "${focusedAfterEsc}"`,
     );
+
+    // A member can manage content without seeing the payer-only navigation.
+    for (const role of ["owner", "member"]) {
+      await page.goto(`${baseUrl}/_dev/design-fixtures/dashboard?serviceAccess=1&role=${role}`);
+      await page.locator("astro-island[ssr][client=load]").first().waitFor({ state: "detached" });
+      await moreTrigger.click();
+      await drawer.waitFor({ state: "visible" });
+      assert(await drawer.locator('a[href$="/settings/business"]').count() === 1, "Mobile must expose business profile");
+      assert(await drawer.locator('a[href$="/billing"]').count() === (role === "owner" ? 1 : 0), "Mobile billing must match payer access");
+      await page.keyboard.press("Escape");
+      await drawer.waitFor({ state: "hidden" });
+      await page.getByTestId("profile-dropdown-trigger").click();
+      const profile = page.getByRole("menu");
+      await profile.waitFor({ state: "visible" });
+      const heights = await profile.getByRole("menuitem").evaluateAll((items) => items.map((el) => el.offsetHeight));
+      assert(heights.length >= 4 && heights.every((height) => height >= 44), "Profile menu needs 44px mobile targets");
+      assert(await profile.locator('a[href$="/billing"]').count() === (role === "owner" ? 1 : 0), "Account menu must match payer access");
+      await page.keyboard.press("Escape");
+    }
 
     // 3. Keyboard Tab navigation & visible focus indicator at 1440px
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -296,6 +325,14 @@ async function main() {
       if (st === "error") {
         const input = page.locator("#error-preserved-title");
         await input.fill("Paket Pemeriksaan Gigi Keluarga");
+        const toggle = page.getByTestId("sidebar-toggle-trigger");
+        await page.keyboard.press("Control+b");
+        assert(await toggle.getAttribute("aria-expanded") === "true", "Typing must not collapse the sidebar");
+        await toggle.focus();
+        await page.keyboard.press("Control+b");
+        assert(await toggle.getAttribute("aria-expanded") === "false", "Ctrl+B must collapse the sidebar outside fields");
+        await page.keyboard.press("Control+b");
+        assert(await toggle.getAttribute("aria-expanded") === "true", "Ctrl+B must restore the sidebar");
         await page.locator('[data-testid="retry-action"]').click();
         const afterRetryVal = await input.inputValue();
         assert(

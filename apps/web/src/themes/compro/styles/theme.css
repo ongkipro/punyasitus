@@ -71,7 +71,7 @@
 }
 
 @media (min-width: 1024px) {
-  [data-ps-platform-theme="compro"] .ps-hero-grid--with-media {
+  [data-ps-platform-theme="compro"] .ps-hero[data-hero-variant="split"] .ps-hero-grid--with-media {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: clamp(2rem, 4vw, 3.5rem);
   }
@@ -96,7 +96,7 @@
 
 [data-ps-platform-theme="compro"] .ps-hero-heading {
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.12;
 }
 

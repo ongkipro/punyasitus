@@ -560,7 +560,7 @@ export function AiWritingInspector({
                         {SELECTABLE_FIELD_LABELS[key]}
                       </span>
                       {!populated && (
-                        <span className="shrink-0 text-[11px] text-muted-foreground">Kosong</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">Kosong</span>
                       )}
                     </label>
                   );

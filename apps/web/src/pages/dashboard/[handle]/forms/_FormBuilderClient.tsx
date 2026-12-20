@@ -1039,7 +1039,7 @@ export function FormBuilderClient({
                           id={`field-cond-target-${index}`}
                           disabled={readOnly}
                           value={field.condition?.fieldKey ?? ""}
-                          className="h-10 rounded-md border border-input bg-card px-2 text-xs text-foreground sm:h-8"
+                          className="h-11 min-w-0 max-w-full rounded-md border border-input bg-card px-2 text-base text-foreground md:h-8 md:text-sm"
                           data-testid={`field-cond-target-${index}`}
                           onChange={(e) => {
                             const targetKey = e.target.value;
@@ -1077,7 +1077,7 @@ export function FormBuilderClient({
                                 aria-label="Nilai kondisi"
                                 disabled={readOnly}
                                 value={field.condition.equalsValue}
-                                className="h-10 rounded-md border border-input bg-card px-2 text-xs text-foreground sm:h-8"
+                                className="h-11 min-w-0 max-w-full rounded-md border border-input bg-card px-2 text-base text-foreground md:h-8 md:text-sm"
                                 data-testid={`field-cond-value-${index}`}
                                 onChange={(e) =>
                                   updateField(index, {
@@ -1099,7 +1099,7 @@ export function FormBuilderClient({
                                 aria-label="Nilai kondisi persetujuan"
                                 disabled={readOnly}
                                 value={field.condition.equalsValue}
-                                className="h-10 rounded-md border border-input bg-card px-2 text-xs text-foreground sm:h-8"
+                                className="h-11 min-w-0 max-w-full rounded-md border border-input bg-card px-2 text-base text-foreground md:h-8 md:text-sm"
                                 onChange={(e) =>
                                   updateField(index, {
                                     condition: {

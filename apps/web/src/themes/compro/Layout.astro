@@ -1,5 +1,4 @@
 ---
-import "./styles/theme.css";
 import SEOHead from "../../components/SEOHead.astro";
 import type { PublicThemeRouteShellContract } from "../../core/theme-registry.ts";
 import DefaultLayout from "../default/Layout.astro";
@@ -16,12 +15,13 @@ export interface Props {
   readonly credentials?: readonly CredentialDisplayItem[];
 }
 
-const { contract, pageTitle, pageDescription, credentials = [] } = Astro.props;
-const isFocused = contract.shell.layoutMode === "focused";
+const { contract, pageTitle, pageDescription, ...options } = Astro.props;
 ---
 
 <DefaultLayout
   shell={contract.shell}
+  frameOptions={options}
+  routeKind={contract.routeKind}
   pageTitle={pageTitle}
   pageDescription={pageDescription}
   currentPath={contract.pathname}
@@ -41,47 +41,6 @@ const isFocused = contract.shell.layoutMode === "focused";
     omitDescription={true}
   />
 
-  <div
-    class="cp-theme-root"
-    data-ps-platform-theme="compro"
-    data-ps-style-variant={contract.shell.themeStyle.variants.styleVariant}
-    data-ps-route-kind={contract.routeKind}
-    data-testid="platform-theme-compro"
-  >
-    {!isFocused && (
-      <div class="cp-utility-bar" data-testid="compro-credential-bar">
-        <div class="ps-container cp-utility-inner">
-          <span class="cp-utility-kicker">
-            <span class="cp-utility-swatch" aria-hidden="true"></span>
-            {contract.shell.business.name}
-          </span>
-          <ul class="cp-utility-facts">
-            {contract.shell.business.city && <li>{contract.shell.business.city}</li>}
-            {contract.shell.business.weekdayHours && (
-              <li>{contract.shell.business.weekdayHours}</li>
-            )}
-          </ul>
-        </div>
-      </div>
-    )}
-
-    {!isFocused && credentials.length > 0 && (
-      <div class="cp-credentials-strip" aria-label="Legalitas dan sertifikasi usaha">
-        <div class="ps-container">
-          <ul class="cp-credentials-list">
-            {credentials.map((cred) => (
-              <li class="cp-credential-pill">
-                <span class="cp-credential-label">{cred.label}:</span>
-                <span>{cred.value}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    )}
-
-    <slot />
-  </div>
-
+  <slot />
   <slot name="floating" slot="floating" />
 </DefaultLayout>

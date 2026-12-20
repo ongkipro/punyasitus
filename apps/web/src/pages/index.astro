@@ -39,6 +39,10 @@ function escapeBootstrapHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
+if (!isLocalLoopback && Astro.locals.surface === "marketing" && !isTenantSurface) {
+  return Astro.rewrite(new URL("/marketing" + Astro.url.search, Astro.url));
+}
+
 if (!isTenantSurface) {
   const headers = new Headers({
     "Content-Type": "text/html; charset=utf-8",

@@ -38,6 +38,7 @@ export interface AccountSessionView {
 }
 
 export interface AccountSettingsProps {
+  readonly sites?: readonly { handle: string; name: string }[] | null;
   readonly initialUser: AccountUserView | null;
   readonly initialSessions: readonly AccountSessionView[];
 }
@@ -58,7 +59,7 @@ function formatIsoTimestamp(iso: string): string {
   }
 }
 
-export function AccountSettings({ initialUser, initialSessions }: AccountSettingsProps) {
+export function AccountSettings({ initialUser, initialSessions, sites }: AccountSettingsProps) {
   const [user, setUser] = React.useState<AccountUserView | null>(initialUser);
   const [sessions, setSessions] = React.useState<readonly AccountSessionView[]>(initialSessions);
 
@@ -371,7 +372,7 @@ export function AccountSettings({ initialUser, initialSessions }: AccountSetting
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6" data-testid="account-settings-ready">
+    <div className="mx-auto w-full max-w-3xl space-y-6" data-testid="account-settings-ready">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">Akun Saya</h1>
@@ -391,8 +392,49 @@ export function AccountSettings({ initialUser, initialSessions }: AccountSetting
         </Button>
       </div>
 
+      <section id="situs" aria-labelledby="sites-title" className="scroll-mt-20 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="sites-title" className="text-lg font-semibold">Situs Saya</h2>
+          <Button variant="outline" size="sm" className="min-h-11 md:min-h-8" render={<a href="/auth/onboarding" />}>
+            Buat Situs
+          </Button>
+        </div>
+        {sites == null ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Daftar situs belum bisa dimuat. <a className="underline" href="/account#situs" onClick={(e) => {
+              e.preventDefault();
+              window.location.reload();
+            }}>Coba lagi</a>
+          </p>
+        ) : sites.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada situs di akun ini.</p>
+        ) : (
+          <ul className="max-h-72 divide-y overflow-y-auto rounded-xl border border-border">
+            {sites.map((site) => (
+              <li key={site.handle}>
+                <a className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-muted focus-visible:outline-offset-[-2px]"
+                  href={`/dashboard/${encodeURIComponent(site.handle)}`}>
+                  <span className="min-w-0 wrap-anywhere">
+                    <strong className="block font-semibold">{site.name}</strong>
+                    <span className="text-xs text-muted-foreground">@{site.handle}</span>
+                  </span>
+                  <span className="shrink-0 font-medium">Kelola →</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <nav aria-label="Bagian profil" className="flex flex-wrap gap-x-5 text-sm font-medium">
+        {["Profil", "Email", "Kata sandi", "Sesi aktif"].map((label, index) => (
+          <a key={label} href={["#profil", "#email", "#kata-sandi", "#sesi"][index]}
+            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{label}</a>
+        ))}
+      </nav>
+
       {/* 1. Profile display name */}
-      <Card>
+      <Card id="profil" className="scroll-mt-20">
         <CardHeader className="border-b border-border pb-4">
           <div className="flex items-center gap-2 text-primary">
             <UserIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -469,7 +511,7 @@ export function AccountSettings({ initialUser, initialSessions }: AccountSetting
       </Card>
 
       {/* 2. Email change (reauthentication required) */}
-      <Card>
+      <Card id="email" className="scroll-mt-20">
         <CardHeader className="border-b border-border pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-primary">
@@ -587,7 +629,7 @@ export function AccountSettings({ initialUser, initialSessions }: AccountSetting
       </Card>
 
       {/* 3. Password change (reauthentication required) */}
-      <Card>
+      <Card id="kata-sandi" className="scroll-mt-20">
         <CardHeader className="border-b border-border pb-4">
           <div className="flex items-center gap-2 text-primary">
             <KeyRoundIcon className="size-4 shrink-0" aria-hidden="true" />
@@ -730,7 +772,7 @@ export function AccountSettings({ initialUser, initialSessions }: AccountSetting
       </Card>
 
       {/* 4. Active sessions list & revoke (reauthentication required) */}
-      <Card>
+      <Card id="sesi" className="scroll-mt-20">
         <CardHeader className="border-b border-border pb-4">
           <div className="flex items-center gap-2 text-primary">
             <MonitorSmartphoneIcon className="size-4 shrink-0" aria-hidden="true" />

@@ -256,7 +256,7 @@ export function DomainEmailGuide({
           <Separator />
 
           <div className="space-y-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h2 className="text-xs font-semibold text-muted-foreground">
               Tautan Resmi Registri &amp; Registrar
             </h2>
             <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
@@ -400,7 +400,7 @@ export function DomainEmailGuide({
                 </div>
 
                 <div className="space-y-1.5 rounded-md border border-border bg-card p-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-semibold text-muted-foreground">
                     Catatan Penting
                   </h3>
                   <ul className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">
@@ -418,7 +418,7 @@ export function DomainEmailGuide({
 
                 {/* Official Documentation Links */}
                 <div className="space-y-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-semibold text-muted-foreground">
                     Dokumentasi Resmi Penyedia
                   </h3>
                   <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">

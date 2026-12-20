@@ -349,7 +349,7 @@ export function ConsolePluginsPanel({
                     <TableRow key={item.slug}>
                       <TableCell>
                         <div className="text-xs font-medium text-foreground">{item.name}</div>
-                        <div className="font-mono text-[11px] text-muted-foreground">
+                        <div className="font-mono text-xs text-muted-foreground">
                           {item.slug} · v{item.version}
                         </div>
                       </TableCell>

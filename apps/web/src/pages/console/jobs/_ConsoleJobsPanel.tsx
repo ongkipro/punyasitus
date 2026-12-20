@@ -598,7 +598,7 @@ export function ConsoleJobsPanel({
                       ) : null}
 
                       {item.redactedPayloadSummary ? (
-                        <pre className="overflow-x-auto rounded-md border border-border bg-muted/50 p-2 font-mono text-[11px] break-all whitespace-pre-wrap text-muted-foreground">
+                        <pre className="overflow-x-auto rounded-md border border-border bg-muted/50 p-2 font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground">
                           {JSON.stringify(item.redactedPayloadSummary)}
                         </pre>
                       ) : null}
@@ -711,7 +711,7 @@ export function ConsoleJobsPanel({
                             )}
                             {item.redactedPayloadSummary ? (
                               <pre
-                                className="mt-1 max-w-xs overflow-x-auto rounded border border-border bg-muted/50 px-2 py-1 font-mono text-[11px] break-all whitespace-pre-wrap text-muted-foreground"
+                                className="mt-1 max-w-xs overflow-x-auto rounded border border-border bg-muted/50 px-2 py-1 font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground"
                                 data-testid={`job-summary-${item.idempotencyKey}`}
                               >
                                 {JSON.stringify(item.redactedPayloadSummary)}

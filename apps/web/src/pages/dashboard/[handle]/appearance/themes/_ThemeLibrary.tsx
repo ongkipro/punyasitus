@@ -513,7 +513,7 @@ export function ThemeLibrary({
         setLibraryState(json);
         setSuccessBanner({
           title: `Varian gaya "${variant.name}" diterapkan`,
-          detail: `Palet WCAG AA (${variant.minContrastRatio.toFixed(1)}:1) & tipografi ${variant.fontLabel} aktif tanpa mengubah halaman, artikel, atau penawaran (Cache v${json.cacheVersion}).`,
+          detail: `Palet WCAG AA (${variant.minContrastRatio.toFixed(1)}:1) & tipografi ${variant.fontLabel} aktif tanpa mengubah halaman, artikel, atau penawaran.`,
         });
       } catch {
         setErrorNotice({
@@ -586,8 +586,8 @@ export function ThemeLibrary({
       setSuccessBanner({
         title: `Tema "${confirmTarget.name}" berhasil diaktifkan`,
         detail: json.recoveredExistingConfig
-          ? `Konfigurasi warna dan tipografi tersimpan sebelumnya untuk "${confirmTarget.name}" berhasil dipulihkan otomatis. Seluruh konten situs tetap utuh (Cache v${json.cacheVersion}).`
-          : `Tema "${confirmTarget.name}" kini aktif secara publik. Konfigurasi tema sebelumnya (${json.previousThemeId}) tetap tersimpan aman dan seluruh konten situs tidak berubah (Cache v${json.cacheVersion}).`,
+          ? `Konfigurasi warna dan tipografi tersimpan sebelumnya untuk "${confirmTarget.name}" berhasil dipulihkan otomatis. Seluruh konten situs tetap utuh.`
+          : `Tema "${confirmTarget.name}" kini aktif secara publik. Konfigurasi tema sebelumnya (${json.previousThemeId}) tetap tersimpan aman dan seluruh konten situs tidak berubah.`,
       });
     } catch {
       setErrorNotice({
@@ -659,9 +659,7 @@ export function ThemeLibrary({
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Pilih varian gaya WCAG AA instan, tema bawaan gratis, tema premium beli sekali, atau
-            tema kustom untuk <span className="font-medium text-foreground">{workspaceName}</span>{" "}
-            ({tenantHandle}) tanpa kehilangan konten.
+            Pratinjau tema untuk <span className="font-medium text-foreground">{workspaceName}</span> sebelum mengaktifkannya. Konten situs tetap tersimpan saat Anda berganti tema.
           </p>
         </div>
 
@@ -735,15 +733,11 @@ export function ThemeLibrary({
         </div>
 
         <div className="min-w-0 space-y-0.5">
-          <p className="text-xs font-medium text-muted-foreground">Status Publikasi</p>
+          <p className="text-xs font-medium text-muted-foreground">Terakhir diperbarui</p>
           <p
             className="text-sm font-semibold text-foreground tabular-nums"
-            data-testid="cache-version-badge"
           >
-            Cache v{libraryState.cacheVersion}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {formatDateTimeId(libraryState.updatedAt) ?? "Siap diaktifkan secara atomik"}
+            {formatDateTimeId(libraryState.updatedAt) ?? "Belum ada perubahan"}
           </p>
         </div>
       </section>
@@ -798,7 +792,7 @@ export function ThemeLibrary({
                           />
                         ))}
                       </div>
-                      <Badge variant="outline" className="text-[11px] tabular-nums">
+                      <Badge variant="outline" className="text-xs tabular-nums">
                         AA {variant.minContrastRatio.toFixed(1)}:1
                       </Badge>
                     </div>
@@ -808,7 +802,7 @@ export function ThemeLibrary({
                       <p className="text-xs text-muted-foreground">{variant.tagline}</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground">
                         {variant.fontLabel}
                       </span>
@@ -1291,7 +1285,7 @@ export function ThemeLibrary({
                           <span
                             key={sv.id}
                             title={`${sv.name} (${sv.fontLabel})`}
-                            className="inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-[11px] text-foreground"
+                            className="inline-flex items-center gap-1 rounded border border-border bg-muted/40 px-1.5 py-0.5 text-xs text-foreground"
                           >
                             <span
                               className="inline-block size-2.5 rounded-xs"

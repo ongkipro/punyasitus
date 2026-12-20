@@ -118,3 +118,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+[data-ps-platform-theme="catalog"] .ps-hero-media {
+  padding: 0.75rem;
+  border: 1px solid var(--ps-border);
+  background: var(--ps-surface);
+}
+[data-ps-platform-theme="catalog"] .ps-hero-media img { object-fit: contain; }

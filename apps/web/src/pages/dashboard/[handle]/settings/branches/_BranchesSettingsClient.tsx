@@ -1024,7 +1024,7 @@ export function BranchesSettingsClient({
 
                 <CardContent className="grid grid-cols-1 gap-3 border-t pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   <div className="min-w-0 space-y-1">
-                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       <ClockIcon className="size-3.5" aria-hidden="true" />
                       Jam Operasional
                     </p>
@@ -1039,7 +1039,7 @@ export function BranchesSettingsClient({
                   </div>
 
                   <div className="min-w-0 space-y-1">
-                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       <PhoneIcon className="size-3.5" aria-hidden="true" />
                       Kontak Cabang
                     </p>
@@ -1053,7 +1053,7 @@ export function BranchesSettingsClient({
                   </div>
 
                   <div className="min-w-0 space-y-1">
-                    <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                       <MapPinIcon className="size-3.5" aria-hidden="true" />
                       Peta &amp; Koordinat
                     </p>

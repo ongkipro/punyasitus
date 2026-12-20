@@ -386,7 +386,7 @@ export function AuditExplorer({
                         <p className="break-words text-xs text-foreground">{item.reason}</p>
                       )}
                       {item.requestId && (
-                        <p className="break-all font-mono text-[11px] text-muted-foreground">
+                        <p className="break-all font-mono text-xs text-muted-foreground">
                           Req: {item.requestId}
                         </p>
                       )}
@@ -421,7 +421,7 @@ export function AuditExplorer({
                               {item.action}
                             </code>
                             {item.requestId && (
-                              <p className="font-mono text-[11px] text-muted-foreground">
+                              <p className="font-mono text-xs text-muted-foreground">
                                 {item.requestId}
                               </p>
                             )}

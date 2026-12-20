@@ -40,20 +40,6 @@ const resolvedUserEmail = explicitUserEmail ?? Astro.locals.authUser?.email;
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b51'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-size='13' font-weight='700' fill='%23ffffff'%3EAG%3C/text%3E%3C/svg%3E"
     />
     <title>{title} — Portal Agensi PunyaSitus</title>
-    <script is:inline>
-      (() => {
-        try {
-          const t = localStorage.getItem("ps-admin-theme");
-          const dark =
-            t === "dark" ||
-            (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.classList.toggle("dark", dark);
-          document.documentElement.style.colorScheme = dark ? "dark" : "light";
-        } catch {
-          // Ignore storage restrictions
-        }
-      })();
-    </script>
   </head>
   <body>
     <AdminShell
@@ -61,6 +47,7 @@ const resolvedUserEmail = explicitUserEmail ?? Astro.locals.authUser?.email;
       surface="agency"
       workspaceName={workspaceName}
       workspaceSubtitle={workspaceSubtitle}
+      pageTitle={title}
       activeNavId={activeNavId}
       basePath={basePath}
       agencyClientContext={agencyClientContext}

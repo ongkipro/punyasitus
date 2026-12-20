@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { MetricCard, MetricGrid } from "@/components/admin/kit";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -272,72 +273,37 @@ export function AffiliateDashboardPanel({ overview }: AffiliateDashboardPanelPro
         </Card>
       )}
 
-      {/* 4 Primary KPI Cards */}
-      <section
-        aria-label="Ringkasan performa dan saldo afiliasi"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        <Card size="sm" data-testid="affiliate-kpi-visits">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">Kunjungan Referral</CardDescription>
-            <Link2 className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p className="text-2xl font-bold text-foreground tabular-nums">
-              {new Intl.NumberFormat("id-ID").format(funnel.visitsCount)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Penghitungan cookieless tanpa data pribadi pengunjung
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card size="sm" data-testid="affiliate-kpi-registrations">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">
-              Pendaftaran &amp; Uji Coba
-            </CardDescription>
-            <Users className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p className="text-2xl font-bold text-foreground tabular-nums">
-              {new Intl.NumberFormat("id-ID").format(funnel.registrationsCount)}
-            </p>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {funnel.trialsCount} sedang masa uji coba aktif
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card size="sm" data-testid="affiliate-kpi-paying">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">Tenant Berbayar</CardDescription>
-            <CheckCircle2 className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p className="text-2xl font-bold text-foreground tabular-nums">
-              {new Intl.NumberFormat("id-ID").format(funnel.payingTenantsCount)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Menghasilkan komisi 60% awal &amp; 20% perpanjangan
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card size="sm" data-testid="affiliate-kpi-available">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">Saldo Siap Cair</CardDescription>
-            <Wallet className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p className="text-2xl font-bold text-foreground tabular-nums">
-              {formatIdr(balances.netAvailableForNextPayoutIdr)}
-            </p>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              Jadwal berikutnya: {nextPayout.labelId}
-            </p>
-          </CardContent>
-        </Card>
+      <section aria-label="Ringkasan performa dan saldo afiliasi">
+        <MetricGrid cols={4} className="grid-cols-1 sm:grid-cols-2">
+          <MetricCard
+            testId="affiliate-kpi-visits"
+            icon={Link2}
+            label="Kunjungan Referral"
+            value={new Intl.NumberFormat("id-ID").format(funnel.visitsCount)}
+            caption="Penghitungan cookieless tanpa data pribadi pengunjung"
+          />
+          <MetricCard
+            testId="affiliate-kpi-registrations"
+            icon={Users}
+            label="Pendaftaran & Uji Coba"
+            value={new Intl.NumberFormat("id-ID").format(funnel.registrationsCount)}
+            caption={`${funnel.trialsCount} sedang masa uji coba aktif`}
+          />
+          <MetricCard
+            testId="affiliate-kpi-paying"
+            icon={CheckCircle2}
+            label="Tenant Berbayar"
+            value={new Intl.NumberFormat("id-ID").format(funnel.payingTenantsCount)}
+            caption="Menghasilkan komisi 60% awal & 20% perpanjangan"
+          />
+          <MetricCard
+            testId="affiliate-kpi-available"
+            icon={Wallet}
+            label="Saldo Siap Cair"
+            value={formatIdr(balances.netAvailableForNextPayoutIdr)}
+            caption={`Jadwal berikutnya: ${nextPayout.labelId}`}
+          />
+        </MetricGrid>
       </section>
 
       {/* Ledger Balance Breakdown & Threshold Progress */}

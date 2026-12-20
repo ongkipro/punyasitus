@@ -1,0 +1,37 @@
+---
+import "./styles/theme.css";
+import type { TenantShellData } from "../../core/public-data.ts";
+
+export interface Props {
+  readonly shell: TenantShellData;
+  readonly routeKind: string;
+  readonly isFocused: boolean;
+  readonly showroomNote?: string | null;
+}
+
+const { shell, routeKind, isFocused, showroomNote = null } = Astro.props;
+---
+
+<div
+  class="dl-theme-root"
+  data-ps-platform-theme="dealer"
+  data-ps-style-variant={shell.themeStyle.variants.styleVariant}
+  data-ps-route-kind={routeKind}
+  data-testid="platform-theme-dealer"
+>
+  {!isFocused && (
+    <div class="dl-showroom-bar" data-testid="dealer-showroom-bar">
+      <div class="ps-container dl-showroom-inner">
+        <span class="dl-showroom-title">{shell.business.name} · Katalog Kendaraan</span>
+        <p class="dl-showroom-meta">
+          {showroomNote ??
+            (shell.business.city
+              ? `Informasi Unit & Spesifikasi · ${shell.business.city}`
+              : "Informasi Unit & Spesifikasi")}
+        </p>
+      </div>
+    </div>
+  )}
+
+  <slot />
+</div>

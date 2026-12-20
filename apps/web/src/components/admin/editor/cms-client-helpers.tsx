@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { AlertCircleIcon, AlertTriangleIcon, RefreshCwIcon, Trash2Icon, XIcon } from "lucide-react";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -154,6 +154,26 @@ export function useDirtyNavigationGuard(
   }, [isDirty, bypassRef]);
 }
 
+/** One idle save per edit. A failed write waits for a correction or manual retry. */
+export function useDraftAutosave(enabled: boolean, save: () => Promise<unknown>) {
+  const edits = useRef(0);
+  const attempted = useRef(0);
+  const noteEdit = useCallback(() => { edits.current += 1; }, []);
+
+  useEffect(() => {
+    if (!enabled || attempted.current === edits.current) return;
+    const revision = edits.current;
+    const timer = window.setTimeout(() => {
+      if (revision !== edits.current) return;
+      attempted.current = revision;
+      void save();
+    }, 12000);
+    return () => window.clearTimeout(timer);
+  }, [enabled, save]);
+
+  return { noteEdit, edits };
+}
+
 export function slugifyClient(input: string): string {
   return input
     .normalize("NFKD")
@@ -181,13 +201,18 @@ export function formatDateTimeId(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat("id-ID", {
+  // Worker and browser can have different time zones and ICU punctuation.
+  const parts = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "Asia/Jakarta",
+    hourCycle: "h23",
     day: "2-digit",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(d);
+  }).formatToParts(d);
+  const fields = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${fields.day} ${fields.month} ${fields.year}, ${fields.hour}.${fields.minute} WIB`;
 }
 
 export function ContentStatusBadge({

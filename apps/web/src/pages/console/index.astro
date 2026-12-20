@@ -97,13 +97,6 @@ function healthBadgeMeta(status: PlatformHealthStatus): { label: string; cls: st
 }
 
 const healthBadge = healthBadgeMeta(overview.healthStatus);
-const navLinks = [
-  { href: "/console", label: "Ringkasan", current: true },
-  { href: "/console/operators", label: "Operator", current: false },
-  { href: "/console/audit", label: "Audit Log", current: false },
-  { href: "/console/health", label: "Kesehatan", current: false },
-  { href: "/console/settings", label: "Pengaturan", current: false },
-];
 ---
 
 <ConsoleLayout
@@ -119,56 +112,40 @@ const navLinks = [
     <section
       data-testid="console-context-banner"
       aria-label="Konteks akses platform"
-      class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning-border bg-warning-soft px-4 py-3 text-xs text-warning md:text-sm"
+      class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-border bg-warning-soft/80 px-4 py-2.5 text-xs text-warning md:text-sm"
     >
       <p class="font-medium">
         Console Operasional Platform — Akses istimewa — bukan penyamaran akun tenant
       </p>
       <div class="flex flex-wrap items-center gap-2">
-        <span class="rounded border border-warning-border bg-card px-2 py-0.5 text-xs font-medium text-foreground">
+        <span class="inline-flex items-center gap-1.5 rounded-full border border-warning-border bg-card px-2.5 py-0.5 text-xs font-medium text-foreground">
+          <span
+            data-status-dot=""
+            aria-hidden="true"
+            class:list={[
+              "size-1.5 rounded-full",
+              stepUpFresh ? "bg-success" : "bg-warning",
+            ]}
+          />
           {stepUpFresh ? "2FA Step-Up Aktif (<10m)" : "2FA Perlu Verifikasi Ulang"}
         </span>
       </div>
     </section>
 
-    <!-- Console Section Navigation -->
-    <nav
-      aria-label="Navigasi modul console"
-      data-testid="console-section-nav"
-      class="flex flex-wrap items-center gap-2 border-b border-border pb-3"
-    >
-      {
-        navLinks.map((link) => (
-          <a
-            href={link.href}
-            aria-current={link.current ? "page" : undefined}
-            class:list={[
-              "inline-flex min-h-11 items-center rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9",
-              link.current
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted",
-            ]}
-          >
-            {link.label}
-          </a>
-        ))
-      }
-    </nav>
-
     <!-- Page Header -->
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div class="space-y-1">
-        <h1 class="text-2xl font-semibold tracking-tight text-foreground">
+        <h1 class="text-2xl font-bold tracking-[-0.02em] text-foreground">
           Ringkasan Operasional Platform
         </h1>
         <p class="text-sm text-muted-foreground">
-          Ringkasan metadata control-plane <code class="font-mono">PLATFORM_DB</code> tanpa akses isi konten atau pesan pelanggan tenant.
+          Ringkasan metadata control-plane <code class="font-mono text-xs">PLATFORM_DB</code> tanpa akses isi konten atau pesan pelanggan tenant.
         </p>
       </div>
       <span
         data-testid="overview-health-badge"
         class:list={[
-          "inline-flex h-7 items-center rounded-md border px-2.5 text-xs font-medium",
+          "inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-xs font-medium",
           healthBadge.cls,
         ]}
       >
@@ -176,58 +153,73 @@ const navLinks = [
       </span>
     </header>
 
-    <!-- Exceptions & Operational Metrics First (PLAN §13, DESIGN.md §3.3) -->
-    <section aria-label="Metrik operasional utama" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="rounded-lg border border-border bg-card p-4">
+    <!-- Exceptions & Operational Metrics First (borderless soft interactive tiles) -->
+    <section
+      aria-label="Metrik operasional utama"
+      class="ps-metrics grid grid-cols-2 gap-3 lg:grid-cols-4"
+    >
+      <a
+        href="/console/tenants"
+        class="group ps-interactive-card flex flex-col justify-between rounded-xl p-4 md:p-5"
+      >
         <p class="text-xs font-medium text-muted-foreground">Total Tenant Terdaftar</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums text-foreground" data-testid="overview-total-tenants">
+        <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums" data-testid="overview-total-tenants">
           {overview.totalTenants}
         </p>
-        <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-          Aktif: {overview.tenantsByStatus.active ?? 0} • Trial: {overview.tenantsByStatus.trial ?? 0} • Ditangguhkan: {overview.tenantsByStatus.suspended ?? 0}
+        <p class="mt-1.5 text-xs text-muted-foreground tabular-nums">
+          Aktif: {overview.tenantsByStatus.active ?? 0} · Trial: {overview.tenantsByStatus.trial ?? 0} · Ditangguhkan: {overview.tenantsByStatus.suspended ?? 0}
         </p>
-      </div>
+      </a>
 
-      <div class="rounded-lg border border-border bg-card p-4">
+      <a
+        href="/console/jobs"
+        class="group ps-interactive-card flex flex-col justify-between rounded-xl p-4 md:p-5"
+      >
         <p class="text-xs font-medium text-muted-foreground">Antrean Gagal / Dead-Letter</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+        <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
           {
             overview.failedJobsCount === null || overview.deadLetterJobsCount === null
               ? "Belum terukur"
               : `${overview.failedJobsCount} / ${overview.deadLetterJobsCount}`
           }
         </p>
-        <p class="mt-1 text-xs text-muted-foreground">
+        <p class="mt-1.5 text-xs text-muted-foreground">
           Data usang/kosong tidak dianggap sehat
         </p>
-      </div>
+      </a>
 
-      <div class="rounded-lg border border-border bg-card p-4">
+      <a
+        href="/console/domains"
+        class="group ps-interactive-card flex flex-col justify-between rounded-xl p-4 md:p-5"
+      >
         <p class="text-xs font-medium text-muted-foreground">Domain Kustom Terkendala</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums text-foreground">
+        <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
           {overview.stuckDomainsCount === null ? "Belum terukur" : overview.stuckDomainsCount}
         </p>
-        <p class="mt-1 text-xs text-muted-foreground">
+        <p class="mt-1.5 text-xs text-muted-foreground">
           Laporan penyalahgunaan terbuka: {overview.openAbuseReportsCount ?? "Belum terukur"}
         </p>
-      </div>
+      </a>
 
-      <div class="rounded-lg border border-border bg-card p-4">
+      <a
+        href="/console/operators"
+        class="group ps-interactive-card flex flex-col justify-between rounded-xl p-4 md:p-5"
+      >
         <p class="text-xs font-medium text-muted-foreground">Operator Platform Aktif</p>
-        <p class="mt-1 text-2xl font-semibold tabular-nums text-foreground" data-testid="overview-active-operators">
+        <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums" data-testid="overview-active-operators">
           {overview.activeOperatorsCount}
         </p>
-        <p class="mt-1 text-xs text-muted-foreground tabular-nums">
-          Dicabut: {overview.revokedOperatorsCount} • Audit 24j: {overview.auditEntriesLast24h}
+        <p class="mt-1.5 text-xs text-muted-foreground tabular-nums">
+          Dicabut: {overview.revokedOperatorsCount} · Audit 24j: {overview.auditEntriesLast24h}
         </p>
-      </div>
+      </a>
     </section>
 
     <!-- Quick Module Links -->
     <section aria-label="Modul operasional platform" class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <a
         href="/console/operators"
-        class="flex min-h-11 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        class="ps-interactive-card group flex min-h-11 flex-col justify-between gap-2 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div>
           <h2 class="text-base font-semibold text-foreground">Manajemen Operator Platform</h2>
@@ -235,12 +227,12 @@ const navLinks = [
             Berikan atau cabut peran superadmin/dukungan dengan step-up 2FA, alasan audit wajib, dan perlindungan atomik operator terakhir.
           </p>
         </div>
-        <span class="text-xs font-medium text-primary">Buka Manajemen Operator &rarr;</span>
+        <span class="text-xs font-medium text-foreground underline-offset-4 group-hover:underline">Buka Manajemen Operator &rarr;</span>
       </a>
 
       <a
         href="/console/audit"
-        class="flex min-h-11 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        class="ps-interactive-card group flex min-h-11 flex-col justify-between gap-2 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div>
           <h2 class="text-base font-semibold text-foreground">Penjelajah Audit Log (Hanya Baca)</h2>
@@ -248,25 +240,25 @@ const navLinks = [
             Telusuri riwayat tindakan istimewa append-only yang tersensor otomatis dari token, kata sandi, dan PII.
           </p>
         </div>
-        <span class="text-xs font-medium text-primary">Buka Audit Log &rarr;</span>
+        <span class="text-xs font-medium text-foreground underline-offset-4 group-hover:underline">Buka Audit Log &rarr;</span>
       </a>
 
       <a
         href="/console/health"
-        class="flex min-h-11 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        class="ps-interactive-card group flex min-h-11 flex-col justify-between gap-2 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div>
-          <h2 class="text-base font-semibold text-foreground">Kesehatan & Status Dependensi</h2>
+          <h2 class="text-base font-semibold text-foreground">Kesehatan &amp; Status Dependensi</h2>
           <p class="mt-1 text-sm text-muted-foreground">
             Pantau kesiapan PLATFORM_DB, antrean cron, cadangan harian, uji pemulihan, dan domain kustom secara jujur (healthy/degraded/stale/unknown).
           </p>
         </div>
-        <span class="text-xs font-medium text-primary">Buka Status Kesehatan &rarr;</span>
+        <span class="text-xs font-medium text-foreground underline-offset-4 group-hover:underline">Buka Status Kesehatan &rarr;</span>
       </a>
 
       <a
         href="/console/settings"
-        class="flex min-h-11 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        class="ps-interactive-card group flex min-h-11 flex-col justify-between gap-2 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div>
           <h2 class="text-base font-semibold text-foreground">Pengaturan Publik Platform</h2>
@@ -274,7 +266,7 @@ const navLinks = [
             Kelola WhatsApp penjualan E.164, email dukungan, tautan Syarat &amp; Privasi HTTPS, serta harga langganan teraudit.
           </p>
         </div>
-        <span class="text-xs font-medium text-primary">Buka Pengaturan Platform &rarr;</span>
+        <span class="text-xs font-medium text-foreground underline-offset-4 group-hover:underline">Buka Pengaturan Platform &rarr;</span>
       </a>
     </section>
 

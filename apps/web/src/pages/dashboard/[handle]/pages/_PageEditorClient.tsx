@@ -34,6 +34,7 @@ import {
   slugifyClient,
   StaleWriteRecoveryBanner,
   useDirtyNavigationGuard,
+  useDraftAutosave,
 } from "@/components/admin/editor";
 import { createUniqueSectionId } from "@/components/admin/editor/section-id";
 import type { CmsAdminPermissions } from "@/components/admin/editor/cms-server-context";
@@ -164,14 +165,21 @@ export function PageEditorClient({
 
   useDirtyNavigationGuard(isDirty, bypassDirtyGuardRef);
 
-  const readOnly = !permissions.canWriteContent || status === "trashed";
+  const readOnly = permissions.isLocked || !permissions.canWriteContent || status === "trashed";
   const slugChangedWhilePublished =
     status === "published" && originalPublishedSlug !== "" && slug.trim() !== originalPublishedSlug;
 
+  const { noteEdit, edits } = useDraftAutosave(
+    isDirty && !readOnly && !submitting && !conflictMessage && !seoDirty &&
+      !banner && Boolean(title.trim()) && status === "draft",
+    saveDraft,
+  );
+
   const markDirty = useCallback(() => {
+    noteEdit();
     setIsDirty(true);
     setBanner(null);
-  }, []);
+  }, [noteEdit]);
 
   function updateSection(index: number, patch: Partial<PageSectionItem>) {
     if (readOnly) return;
@@ -279,6 +287,7 @@ export function PageEditorClient({
   }): Promise<PageEditorInitialData | null> {
     if (readOnly || (!options?.keepSubmitting && submitting)) return null;
     if (!validateLocally()) return null;
+    const savingEdit = edits.current;
 
     setSubmitting(true);
     setConflictMessage(null);
@@ -333,6 +342,8 @@ export function PageEditorClient({
         );
       }
 
+      // The content write has committed even if a separate SEO write fails.
+      setVersion(saved.version);
       let nextVersion = saved.version;
       if (seoAutopilotEnabled && seoDirty && saved.id !== null) {
         const seoRes = await cmsFetchJson<{ readonly seo: { readonly version: number } }>(
@@ -343,11 +354,12 @@ export function PageEditorClient({
           },
         );
         nextVersion = seoRes.seo.version;
-        setSeoDirty(false);
+        if (edits.current === savingEdit) setSeoDirty(false);
       }
 
       setVersion(nextVersion);
       setStatus(saved.status);
+      if (edits.current !== savingEdit) return null;
       setSlug(saved.slug);
       setHasUnpublishedChanges(saved.hasUnpublishedChanges);
       setIsDirty(false);
@@ -389,7 +401,7 @@ export function PageEditorClient({
   }
 
   async function handlePublishOrUnpublish(action: "publish" | "unpublish") {
-    if (!permissions.canPublishContent || submitting || status === "trashed") return;
+    if (permissions.isLocked || !permissions.canPublishContent || submitting || conflictMessage || status === "trashed") return;
     setSubmitting(true);
     setConflictMessage(null);
     setBanner(null);
@@ -519,12 +531,12 @@ export function PageEditorClient({
         e.preventDefault();
         void saveDraft();
       }}
-      className="space-y-6 pb-16"
+      className="space-y-6 pb-16 xl:[&_:focus]:scroll-mt-48"
       data-testid="page-editor-screen"
       data-dirty={isDirty ? "true" : "false"}
       data-version={String(version)}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div data-editor-actions="" className="flex flex-col gap-3 bg-card sm:flex-row sm:items-center sm:justify-between xl:sticky xl:top-14 xl:z-20 xl:border-b xl:py-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -538,7 +550,7 @@ export function PageEditorClient({
             </Button>
             <ContentStatusBadge status={status} hasUnpublishedChanges={hasUnpublishedChanges} />
             <Badge variant="outline" className="tabular-nums" data-testid="page-version-badge">
-              v{version}
+              {version === 0 ? "Baru" : `v${version}`}
             </Badge>
             {isDirty && (
               <Badge variant="warning" data-testid="dirty-indicator">
@@ -551,8 +563,24 @@ export function PageEditorClient({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {previewHref && (
+        <div className="flex flex-wrap items-center gap-2 xl:max-w-[65%] xl:shrink-0">
+          {isDirty && !readOnly ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting || Boolean(conflictMessage)}
+              onClick={async () => {
+                const saved = await saveDraft();
+                if (!saved?.id) return;
+                bypassDirtyGuardRef.current = true;
+                window.location.assign(`${basePath}/preview?kind=page&id=${saved.id}&version=${saved.version}&layout=${layoutMode}`);
+              }}
+              data-testid="page-save-preview-btn"
+            >
+              <EyeIcon className="size-4" aria-hidden="true" />
+              Simpan &amp; Pratinjau
+            </Button>
+          ) : previewHref && (
             <Button
               variant="outline"
               className="min-h-11 md:min-h-9"
@@ -573,21 +601,36 @@ export function PageEditorClient({
             {submitting ? "Menyimpan..." : "Simpan Draf"}
           </Button>
           {status === "published" ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!permissions.canPublishContent || submitting}
-              onClick={() => void handlePublishOrUnpublish("unpublish")}
-              className="min-h-11 md:min-h-9"
-              data-testid="page-unpublish-btn"
-            >
-              Batalkan Terbit
-            </Button>
+            <>
+              {(hasUnpublishedChanges || isDirty) && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting}
+                  onClick={() => void handlePublishOrUnpublish("publish")}
+                  className="min-h-11 md:min-h-9"
+                  data-testid="page-republish-btn"
+                >
+                  <GlobeIcon className="size-4" aria-hidden="true" />
+                  Terbitkan Perubahan
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting}
+                onClick={() => void handlePublishOrUnpublish("unpublish")}
+                className="min-h-11 md:min-h-9"
+                data-testid="page-unpublish-btn"
+              >
+                Batalkan Terbit
+              </Button>
+            </>
           ) : (
             <Button
               type="button"
               variant="secondary"
-              disabled={!permissions.canPublishContent || submitting || status === "trashed"}
+              disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting || status === "trashed"}
               onClick={() => void handlePublishOrUnpublish("publish")}
               className="min-h-11 md:min-h-9"
               data-testid="page-publish-btn"
@@ -616,316 +659,318 @@ export function PageEditorClient({
         </Alert>
       )}
 
-      {/* Main Details Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Detail Halaman</CardTitle>
-          <CardDescription>
-            Tentukan judul, alamat URL (slug), serta mode tata letak halaman.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="space-y-1.5">
-            <label htmlFor="page-title" className="block text-sm font-medium text-foreground">
-              Judul Halaman <span className="text-destructive">*</span>
-            </label>
-            <Input
-              id="page-title"
-              value={title}
-              disabled={readOnly}
-              aria-invalid={Boolean(fieldErrors.title)}
-              onChange={(e) => {
-                const nextTitle = e.target.value;
-                setTitle(nextTitle);
-                if (!slugTouched && pageId === null) {
-                  setSlug(slugifyClient(nextTitle));
-                }
-                markDirty();
-              }}
-              placeholder="Contoh: Tentang Perusahaan Kami"
-              className="min-h-11 text-base md:min-h-9 md:text-sm"
-              data-testid="page-title-input"
-            />
-            <InlineFieldError message={fieldErrors.title} />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="page-slug" className="block text-sm font-medium text-foreground">
-              Slug URL
-            </label>
-            <Input
-              id="page-slug"
-              value={slug}
-              disabled={readOnly}
-              aria-invalid={Boolean(fieldErrors.slug)}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(e.target.value);
-                markDirty();
-              }}
-              placeholder="tentang-kami"
-              className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
-              data-testid="page-slug-input"
-            />
-            <InlineFieldError message={fieldErrors.slug} />
-            {slugChangedWhilePublished && (
-              <label className="mt-1 flex items-center gap-2 text-xs text-warning">
-                <input
-                  type="checkbox"
-                  checked={confirmSlugChange}
-                  onChange={(e) => setConfirmSlugChange(e.target.checked)}
-                />
-                <span>
-                  Konfirmasi ubah slug terbit (pengalihan otomatis 308 akan dibuat dari /
-                  {originalPublishedSlug})
-                </span>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,32%)]">
+        {/* Main Details Card */}
+        <Card className="min-w-0 xl:col-start-2 xl:row-start-1">
+          <CardHeader>
+            <CardTitle className="text-base">Detail Halaman</CardTitle>
+            <CardDescription>
+              Atur judul, alamat, dan tampilan halaman.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-1">
+            <div className="space-y-1.5">
+              <label htmlFor="page-title" className="block text-sm font-medium text-foreground">
+                Judul Halaman <span className="text-destructive">*</span>
               </label>
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="page-layout-mode" className="block text-sm font-medium text-foreground">
-              Mode Tata Letak
-            </label>
-            <select
-              id="page-layout-mode"
-              value={layoutMode}
-              disabled={readOnly}
-              onChange={(e) => {
-                setLayoutMode(e.target.value === "focused" ? "focused" : "standard");
-                markDirty();
-              }}
-              className="flex min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground md:min-h-9 md:text-sm"
-              data-testid="page-layout-select"
-            >
-              <option value="standard">Standar (Header &amp; Footer aktif)</option>
-              <option value="focused">Mode Fokus Landing Page (Tanpa navigasi header/footer)</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2.5 pt-2 md:pt-7">
-            <input
-              id="page-is-homepage"
-              type="checkbox"
-              checked={isHomepage}
-              disabled={readOnly}
-              onChange={(e) => {
-                setIsHomepage(e.target.checked);
-                markDirty();
-              }}
-              className="size-4 rounded border-input accent-primary"
-            />
-            <label htmlFor="page-is-homepage" className="text-sm font-medium text-foreground">
-              Jadikan halaman utama (Beranda /)
-            </label>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Modular 1D Section Composer */}
-      <Card data-testid="page-sections-card">
-        <CardHeader>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-base">Susunan Bagian Halaman ({sections.length}/30)</CardTitle>
-              <CardDescription>
-                Tambahkan bagian dari daftar tertutup dan atur urutan dengan tombol Naik/Turun.
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Pilih jenis bagian baru"
-                value={newSectionKind}
+              <Input
+                id="page-title"
+                value={title}
                 disabled={readOnly}
-                onChange={(e) => setNewSectionKind(e.target.value as PageSectionItem["kind"])}
-                className="min-h-11 rounded-md border border-input bg-card px-3 py-2 text-base text-foreground md:min-h-9 md:text-sm"
-                data-testid="page-new-section-kind"
-              >
-                {SECTION_KIND_OPTIONS.map((opt) => (
-                  <option key={opt.kind} value={opt.kind}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={readOnly || sections.length >= 30}
-                onClick={addSection}
-                className="min-h-11 md:min-h-9"
-                data-testid="page-add-section-btn"
-              >
-                <PlusIcon className="size-4" aria-hidden="true" />
-                Tambah Bagian
-              </Button>
+                aria-invalid={Boolean(fieldErrors.title)}
+                onChange={(e) => {
+                  const nextTitle = e.target.value;
+                  setTitle(nextTitle);
+                  if (!slugTouched && pageId === null) {
+                    setSlug(slugifyClient(nextTitle));
+                  }
+                  markDirty();
+                }}
+                placeholder="Contoh: Tentang Perusahaan Kami"
+                className="min-h-11 text-base md:min-h-9 md:text-sm"
+                data-testid="page-title-input"
+              />
+              <InlineFieldError message={fieldErrors.title} />
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {sections.length === 0 ? (
-            <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-              Belum ada bagian pada halaman ini. Pilih jenis bagian lalu klik Tambah Bagian.
-            </p>
-          ) : (
-            sections.map((sec, idx) => {
-              const kindLabel =
-                SECTION_KIND_OPTIONS.find((k) => k.kind === sec.kind)?.label ?? sec.kind;
-              const richDoc: RestrictedRichTextDoc = sec.bodyHtml
-                ? htmlToRestrictedRichTextDoc(sec.bodyHtml)
-                : { schemaVersion: 1, blocks: [] };
 
-              return (
-                <div
-                  key={`${sec.id}-${idx}`}
-                  data-testid={`page-section-item-${idx}`}
-                  className="space-y-3 rounded-md border border-border bg-muted/20 p-4"
+            <div className="space-y-1.5">
+              <label htmlFor="page-slug" className="block text-sm font-medium text-foreground">
+                Slug URL
+              </label>
+              <Input
+                id="page-slug"
+                value={slug}
+                disabled={readOnly}
+                aria-invalid={Boolean(fieldErrors.slug)}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setSlug(e.target.value);
+                  markDirty();
+                }}
+                placeholder="tentang-kami"
+                className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
+                data-testid="page-slug-input"
+              />
+              <InlineFieldError message={fieldErrors.slug} />
+              {slugChangedWhilePublished && (
+                <label className="mt-1 flex items-center gap-2 text-xs text-warning">
+                  <input
+                    type="checkbox"
+                    checked={confirmSlugChange}
+                    onChange={(e) => setConfirmSlugChange(e.target.checked)}
+                  />
+                  <span>
+                    Konfirmasi ubah slug terbit (pengalihan otomatis 308 akan dibuat dari /
+                    {originalPublishedSlug})
+                  </span>
+                </label>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="page-layout-mode" className="block text-sm font-medium text-foreground">
+                Mode Tata Letak
+              </label>
+              <select
+                id="page-layout-mode"
+                value={layoutMode}
+                disabled={readOnly}
+                onChange={(e) => {
+                  setLayoutMode(e.target.value === "focused" ? "focused" : "standard");
+                  markDirty();
+                }}
+                className="flex min-h-11 w-full min-w-0 rounded-md border border-input bg-card px-3 py-2 text-base text-foreground md:min-h-9 md:text-sm"
+                data-testid="page-layout-select"
+              >
+                <option value="standard">Standar (Header &amp; Footer aktif)</option>
+                <option value="focused">Fokus (tanpa header dan footer)</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-2 md:pt-7 xl:pt-0">
+              <input
+                id="page-is-homepage"
+                type="checkbox"
+                checked={isHomepage}
+                disabled={readOnly}
+                onChange={(e) => {
+                  setIsHomepage(e.target.checked);
+                  markDirty();
+                }}
+                className="size-4 rounded border-input accent-primary"
+              />
+              <label htmlFor="page-is-homepage" className="text-sm font-medium text-foreground">
+                Jadikan halaman utama (Beranda /)
+              </label>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Modular 1D Section Composer */}
+        <Card className="min-w-0 xl:col-start-1 xl:row-start-1" data-testid="page-sections-card">
+          <CardHeader>
+            <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+              <div>
+                <CardTitle className="text-base">Susunan Bagian Halaman ({sections.length}/30)</CardTitle>
+                <CardDescription>
+                  Pilih bagian, lalu atur urutannya dengan tombol naik dan turun.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Pilih jenis bagian baru"
+                  value={newSectionKind}
+                  disabled={readOnly}
+                  onChange={(e) => setNewSectionKind(e.target.value as PageSectionItem["kind"])}
+                  className="min-h-11 min-w-0 max-w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground md:min-h-9 md:text-sm"
+                  data-testid="page-new-section-kind"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary" className="tabular-nums">
-                        #{idx + 1}
-                      </Badge>
-                      <span className="text-sm font-semibold text-foreground">{kindLabel}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="outline"
-                        disabled={readOnly || idx === 0}
-                        onClick={() => moveSection(idx, -1)}
-                        aria-label={`Pindahkan bagian ${idx + 1} naik`}
-                        className="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
-                        data-testid={`page-section-up-${idx}`}
-                      >
-                        <ArrowUpIcon className="size-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="outline"
-                        disabled={readOnly || idx === sections.length - 1}
-                        onClick={() => moveSection(idx, 1)}
-                        aria-label={`Pindahkan bagian ${idx + 1} turun`}
-                        className="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
-                        data-testid={`page-section-down-${idx}`}
-                      >
-                        <ArrowDownIcon className="size-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="destructive"
-                        disabled={readOnly}
-                        onClick={() => removeSection(idx)}
-                        aria-label={`Hapus bagian ${idx + 1}`}
-                        className="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
-                      >
-                        <Trash2Icon className="size-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </div>
+                  {SECTION_KIND_OPTIONS.map((opt) => (
+                    <option key={opt.kind} value={opt.kind}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={readOnly || sections.length >= 30}
+                  onClick={addSection}
+                  className="min-h-11 md:min-h-9"
+                  data-testid="page-add-section-btn"
+                >
+                  <PlusIcon className="size-4" aria-hidden="true" />
+                  Tambah Bagian
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {sections.length === 0 ? (
+              <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                Belum ada bagian pada halaman ini. Pilih jenis bagian lalu klik Tambah Bagian.
+              </p>
+            ) : (
+              sections.map((sec, idx) => {
+                const kindLabel =
+                  SECTION_KIND_OPTIONS.find((k) => k.kind === sec.kind)?.label ?? sec.kind;
+                const richDoc: RestrictedRichTextDoc = sec.bodyHtml
+                  ? htmlToRestrictedRichTextDoc(sec.bodyHtml)
+                  : { schemaVersion: 1, blocks: [] };
 
-                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div className="space-y-1">
-                      <label
-                        htmlFor={`sec-heading-${idx}`}
-                        className="block text-xs font-medium text-foreground"
-                      >
-                        Judul Bagian
-                      </label>
-                      <Input
-                        id={`sec-heading-${idx}`}
-                        value={sec.heading ?? ""}
-                        disabled={readOnly}
-                        onChange={(e) => updateSection(idx, { heading: e.target.value })}
-                        placeholder="Judul bagian"
-                        className="min-h-11 text-base md:min-h-9 md:text-sm"
-                      />
+                return (
+                  <div
+                    key={`${sec.id}-${idx}`}
+                    data-testid={`page-section-item-${idx}`}
+                    className="space-y-3 rounded-md border border-border bg-muted/20 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="tabular-nums">
+                          #{idx + 1}
+                        </Badge>
+                        <span className="text-sm font-semibold text-foreground">{kindLabel}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="outline"
+                          disabled={readOnly || idx === 0}
+                          onClick={() => moveSection(idx, -1)}
+                          aria-label={`Pindahkan bagian ${idx + 1} naik`}
+                          className="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+                          data-testid={`page-section-up-${idx}`}
+                        >
+                          <ArrowUpIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="outline"
+                          disabled={readOnly || idx === sections.length - 1}
+                          onClick={() => moveSection(idx, 1)}
+                          aria-label={`Pindahkan bagian ${idx + 1} turun`}
+                          className="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+                          data-testid={`page-section-down-${idx}`}
+                        >
+                          <ArrowDownIcon className="size-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="destructive"
+                          disabled={readOnly}
+                          onClick={() => removeSection(idx)}
+                          aria-label={`Hapus bagian ${idx + 1}`}
+                          className="min-h-11 min-w-11 md:min-h-8 md:min-w-8"
+                        >
+                          <Trash2Icon className="size-4" aria-hidden="true" />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <label
-                        htmlFor={`sec-subheading-${idx}`}
-                        className="block text-xs font-medium text-foreground"
-                      >
-                        Subjudul (opsional)
-                      </label>
-                      <Input
-                        id={`sec-subheading-${idx}`}
-                        value={sec.subheading ?? ""}
-                        disabled={readOnly}
-                        onChange={(e) => updateSection(idx, { subheading: e.target.value })}
-                        placeholder="Penjelasan singkat bagian"
-                        className="min-h-11 text-base md:min-h-9 md:text-sm"
-                      />
-                    </div>
-                  </div>
 
-                  {(sec.kind === "rich_text" || sec.kind === "about") && (
-                    <div className="space-y-1">
-                      <span className="block text-xs font-medium text-foreground">
-                        Isi Konten Bagian
-                      </span>
-                      <RestrictedRichTextEditor
-                        id={`sec-richtext-${idx}`}
-                        label={`Konten bagian ${idx + 1}`}
-                        value={richDoc}
-                        readOnly={readOnly}
-                        onChange={(nextDoc) =>
-                          updateSection(idx, {
-                            bodyHtml: renderRichTextDocToSanitizedHtml(nextDoc),
-                          })
-                        }
-                        onRequestMediaPicker={(onPick) =>
-                          setMediaPickerCallback(() => (item: MediaLibraryItemDto) => onPick(item))
-                        }
-                        testId={`page-section-editor-${idx}`}
-                      />
-                    </div>
-                  )}
-
-                  {(sec.kind === "hero" || sec.kind === "cta_band") && (
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div className="space-y-1">
                         <label
-                          htmlFor={`sec-cta-label-${idx}`}
+                          htmlFor={`sec-heading-${idx}`}
                           className="block text-xs font-medium text-foreground"
                         >
-                          Label Tombol CTA
+                          Judul Bagian
                         </label>
                         <Input
-                          id={`sec-cta-label-${idx}`}
-                          value={sec.ctaLabel ?? ""}
+                          id={`sec-heading-${idx}`}
+                          value={sec.heading ?? ""}
                           disabled={readOnly}
-                          onChange={(e) => updateSection(idx, { ctaLabel: e.target.value })}
-                          placeholder="Konsultasi Gratis"
+                          onChange={(e) => updateSection(idx, { heading: e.target.value })}
+                          placeholder="Judul bagian"
                           className="min-h-11 text-base md:min-h-9 md:text-sm"
                         />
                       </div>
                       <div className="space-y-1">
                         <label
-                          htmlFor={`sec-cta-href-${idx}`}
+                          htmlFor={`sec-subheading-${idx}`}
                           className="block text-xs font-medium text-foreground"
                         >
-                          Tautan Tombol CTA
+                          Subjudul (opsional)
                         </label>
                         <Input
-                          id={`sec-cta-href-${idx}`}
-                          value={sec.ctaHref ?? ""}
+                          id={`sec-subheading-${idx}`}
+                          value={sec.subheading ?? ""}
                           disabled={readOnly}
-                          onChange={(e) => updateSection(idx, { ctaHref: e.target.value })}
-                          placeholder="/kontak atau https://wa.me/6281234567890"
+                          onChange={(e) => updateSection(idx, { subheading: e.target.value })}
+                          placeholder="Penjelasan singkat bagian"
                           className="min-h-11 text-base md:min-h-9 md:text-sm"
                         />
                       </div>
                     </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </CardContent>
-      </Card>
+
+                    {(sec.kind === "rich_text" || sec.kind === "about") && (
+                      <div className="space-y-1">
+                        <span className="block text-xs font-medium text-foreground">
+                          Isi Konten Bagian
+                        </span>
+                        <RestrictedRichTextEditor
+                          id={`sec-richtext-${idx}`}
+                          label={`Konten bagian ${idx + 1}`}
+                          value={richDoc}
+                          readOnly={readOnly}
+                          onChange={(nextDoc) =>
+                            updateSection(idx, {
+                              bodyHtml: renderRichTextDocToSanitizedHtml(nextDoc),
+                            })
+                          }
+                          onRequestMediaPicker={(onPick) =>
+                            setMediaPickerCallback(() => (item: MediaLibraryItemDto) => onPick(item))
+                          }
+                          testId={`page-section-editor-${idx}`}
+                        />
+                      </div>
+                    )}
+
+                    {(sec.kind === "hero" || sec.kind === "cta_band") && (
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`sec-cta-label-${idx}`}
+                            className="block text-xs font-medium text-foreground"
+                          >
+                            Label Tombol CTA
+                          </label>
+                          <Input
+                            id={`sec-cta-label-${idx}`}
+                            value={sec.ctaLabel ?? ""}
+                            disabled={readOnly}
+                            onChange={(e) => updateSection(idx, { ctaLabel: e.target.value })}
+                            placeholder="Konsultasi Gratis"
+                            className="min-h-11 text-base md:min-h-9 md:text-sm"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label
+                            htmlFor={`sec-cta-href-${idx}`}
+                            className="block text-xs font-medium text-foreground"
+                          >
+                            Tautan Tombol CTA
+                          </label>
+                          <Input
+                            id={`sec-cta-href-${idx}`}
+                            value={sec.ctaHref ?? ""}
+                            disabled={readOnly}
+                            onChange={(e) => updateSection(idx, { ctaHref: e.target.value })}
+                            placeholder="/kontak atau https://wa.me/6281234567890"
+                            className="min-h-11 text-base md:min-h-9 md:text-sm"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       <SeoOverrideDrawer
         seoAutopilotEnabled={seoAutopilotEnabled}

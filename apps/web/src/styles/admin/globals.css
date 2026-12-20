@@ -6,108 +6,94 @@
 @import "@fontsource/plus-jakarta-sans/600.css";
 @import "@fontsource/plus-jakarta-sans/700.css";
 
-@custom-variant dark (&:is(.dark *));
-
 /*
- * PunyaSitus Admin & Portal Semantic Tokens (DESIGN.md §2.1 & §4.1 + volum-admin light/dark calibration)
- * Strictly scoped to authenticated admin/agency/affiliate/console surfaces.
- * Public marketing and tenant sites MUST NOT import this stylesheet.
+ * PunyaSitus Admin & Portal Semantic Tokens
+ * Direction: Borderless Soft-Surface `volum-admin` Inset Shell (Opsi B Light-Only)
+ * Inspired by Linear, Vercel, Stripe & Monday.com — surface contrast and interactive
+ * micro-states carry hierarchy instead of heavy lines, boxes, and dividers.
+ * Strictly scoped to authenticated admin/agency/affiliate/console/account surfaces.
  */
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
-  --background: #f8faf9;
-  --foreground: #182522;
+  --radius: 0.625rem;
+
+  /* Soft alabaster canvas & sidebar vs pure white workspace */
+  --background: #f4f5f7;
+  --foreground: #18181b;
   --card: #ffffff;
-  --card-foreground: #182522;
+  --card-foreground: #18181b;
   --popover: #ffffff;
-  --popover-foreground: #182522;
-  --primary: #176b51;
-  --primary-foreground: #ffffff;
-  --primary-hover: #125641;
-  --secondary: #eef3f0;
-  --secondary-foreground: #182522;
-  --muted: #eef3f0;
-  --muted-foreground: #52635c;
-  --accent: #eef3f0;
-  --accent-foreground: #182522;
-  --destructive: #b42318;
-  --destructive-foreground: #ffffff;
-  --destructive-soft: #fef3f2;
-  --destructive-border: #fecdca;
-  --warning: #854d0e;
-  --warning-soft: #fef3c7;
-  --warning-border: #fde68a;
-  --info: #0f4c5c;
-  --info-soft: #ecfeff;
-  --info-border: #a5f3fc;
-  --success: #176b51;
+  --popover-foreground: #18181b;
+  --surface-subtle: #f7f8fa;
+  --surface-hover: #eff1f5;
+
+  /* Primary near-black (stock volum-admin / Linear / Vercel) */
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --primary-hover: #27272a;
+
+  /* Brand mark accent (logo mark & positive status only) */
+  --brand: #176b51;
+  --brand-foreground: #ffffff;
+  --brand-soft: #ecfdf5;
+  --brand-border: #a7f3d0;
+
+  /* Secondary / muted neutral ramps */
+  --secondary: #f2f3f6;
+  --secondary-foreground: #18181b;
+  --muted: #f4f5f7;
+  --muted-foreground: #52525b;
+  --accent: #eff1f5;
+  --accent-foreground: #18181b;
+
+  /* Whisper-soft hairline borders (used sparingly; inputs retain >= 3:1 focus/contrast) */
+  --border: #eceef2;
+  --border-strong: #d4d7df;
+  --input: #c4c7d0;
+  --ring: #18181b;
+
+  /* Monday-grade borderless semantic status ramps (all text/bg pairs >= 4.5:1) */
+  --success: #047857;
   --success-soft: #ecfdf5;
   --success-border: #a7f3d0;
-  --border: #d9e2dd;
-  --input: #d9e2dd;
-  --ring: #176b51;
-  --chart-1: #176b51;
-  --chart-2: #0072b2;
-  --chart-3: #d55e00;
-  --chart-4: #cc79a7;
-  --chart-5: #52635c;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #182522;
-  --sidebar-primary: #176b51;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eef3f0;
-  --sidebar-accent-foreground: #182522;
-  --sidebar-border: #d9e2dd;
-  --sidebar-ring: #176b51;
-}
 
-.dark {
-  color-scheme: dark;
-  --background: #0d1513;
-  --foreground: #edf2ef;
-  --card: #121c19;
-  --card-foreground: #edf2ef;
-  --popover: #15221e;
-  --popover-foreground: #edf2ef;
-  --primary: #2ea982;
-  --primary-foreground: #071912;
-  --primary-hover: #25916f;
-  --secondary: #1b2a25;
-  --secondary-foreground: #edf2ef;
-  --muted: #1b2a25;
-  --muted-foreground: #9bb0a7;
-  --accent: #1b2a25;
-  --accent-foreground: #edf2ef;
-  --destructive: #f97066;
-  --destructive-foreground: #1a0605;
-  --destructive-soft: #2c1211;
-  --destructive-border: #5c211e;
-  --warning: #fbbf24;
-  --warning-soft: #2b2109;
-  --warning-border: #5a4212;
-  --info: #38bdf8;
-  --info-soft: #0c2430;
-  --info-border: #17495e;
-  --success: #34d399;
-  --success-soft: #0b291f;
-  --success-border: #14533e;
-  --border: #253630;
-  --input: #2c4039;
-  --ring: #2ea982;
-  --chart-1: #34d399;
-  --chart-2: #38bdf8;
-  --chart-3: #fb923c;
-  --chart-4: #f472b6;
-  --chart-5: #9bb0a7;
-  --sidebar: #101917;
-  --sidebar-foreground: #edf2ef;
-  --sidebar-primary: #2ea982;
-  --sidebar-primary-foreground: #071912;
-  --sidebar-accent: #1b2a25;
-  --sidebar-accent-foreground: #edf2ef;
-  --sidebar-border: #253630;
-  --sidebar-ring: #2ea982;
+  --info: #0369a1;
+  --info-soft: #e0f2fe;
+  --info-border: #bae6fd;
+
+  --warning: #92400e;
+  --warning-soft: #fef3c7;
+  --warning-border: #fde68a;
+
+  --caution: #c2410c;
+  --caution-soft: #ffedd5;
+  --caution-border: #fed7aa;
+
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fef2f2;
+  --destructive-border: #fecaca;
+
+  --violet: #6d28d9;
+  --violet-soft: #f5f3ff;
+  --violet-border: #ddd6fe;
+
+  /* Colorblind-aware chart palette (paired with labels/legends) */
+  --chart-1: #18181b;
+  --chart-2: #0284c7;
+  --chart-3: #059669;
+  --chart-4: #d97706;
+  --chart-5: #7c3aed;
+
+  /* volum-admin Inset Sidebar tokens */
+  --sidebar: #f4f5f7;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #18181b;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e8eaef;
+  --sidebar-ring: #18181b;
 }
 
 @theme inline {
@@ -118,6 +104,7 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 10px;
+  --radius-2xl: 12px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -125,9 +112,15 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-hover: var(--surface-hover);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -141,13 +134,20 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-warning-border: var(--warning-border);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
+  --color-caution-border: var(--caution-border);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-info-border: var(--info-border);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-success-border: var(--success-border);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-violet-border: var(--violet-border);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -179,7 +179,7 @@
   * {
     border-color: var(--border);
     scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
+    scrollbar-color: var(--border-strong) transparent;
   }
 
   body {
@@ -191,7 +191,8 @@
   }
 
   button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  [role="button"]:not(:disabled),
+  select:not(:disabled) {
     cursor: pointer;
   }
 
@@ -200,6 +201,14 @@
     outline-offset: 2px;
   }
 
+  /* Uniform subtle hover polish for native form controls inside admin */
+  [data-admin-surface] select:not(:disabled):hover,
+  [data-admin-surface] textarea:not(:disabled):hover,
+  [data-admin-surface] input:not([type="checkbox"]):not([type="radio"]):not(:disabled):hover {
+    border-color: var(--border-strong);
+  }
+
+  /* Prevent iOS zoom on mobile form fields (<768px) */
   @media screen and (max-width: 767px) {
     input,
     select,
@@ -207,10 +216,59 @@
       font-size: 16px !important;
     }
   }
+
+  /* The preview viewport may report a mouse even at phone widths. */
+  @media (max-width: 767px) {
+    main :is(button, select, input[type="range"]):not([data-compact-chip], [role="checkbox"], [role="switch"]) {
+      min-height: 44px !important;
+      min-width: 44px;
+    }
+    main select { max-width: 100%; }
+  }
+
+  /* Coarse-pointer touch target floor (>= 44px) per design/admin-contract.json */
+  @media (pointer: coarse) {
+    [data-slot="button"]:not([data-compact-chip]),
+    [data-slot="input"],
+    [data-slot="select-trigger"],
+    [data-slot="tabs-trigger"],
+    select:not([data-compact-chip]) {
+      min-height: 44px;
+    }
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Keep values aligned when neighboring labels or captions wrap. */
+@supports (grid-template-rows: subgrid) {
+  .ps-metrics > *,
+  .ps-metrics > [data-metric-link] > [data-metric] {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Borderless soft-surface interactive tile (Linear / Stripe / Apple feel, blur <= 3px) */
+.ps-interactive-card {
+  background-color: var(--surface-subtle);
+  border-color: transparent;
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.ps-interactive-card:hover {
+  background-color: var(--card);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08), 0 0 0 1px rgba(16, 24, 40, 0.06);
+}
+
+.ps-interactive-card:active {
+  transform: scale(0.992);
 }
 
 @media (prefers-reduced-motion: reduce) {

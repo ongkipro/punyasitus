@@ -22,6 +22,8 @@ All 109 M1 + M2 launch-scope tasks, 6 tracked security findings (`SEC-001..006`)
 
 ## Documents
 
+[CODEMAP.md](./CODEMAP.md) maps features to routes, modules and checks. Use it to locate the owner of a change before adding a new folder.
+
 **Start at [docs/README.md](./docs/README.md)**: the documentation map that connects this project, its development documents and the private research repository `punyasitus-docs`.
 
 Each document owns its subject; do not restate one inside another.
@@ -58,14 +60,21 @@ packages/integrations   Provider adapters, e.g. src/autolaris (TASK-057/058)
 packages/plugins        First-party plugins (`seo-ai-autopilot`, `bio-links`, `wa-cs-rotator`, `wp-importer`, `lead-notifier`; docs/plugins/PLUGIN-DEVELOPMENT.md)
 infra/cloudflare        Reviewable zone, SaaS, WAF/O2O and Wrangler resource config (`punyasitus-*` only; protected)
 tests                   task-NNN/ acceptance suites, security/, performance/, e2e-gate/
-scripts                 check-spec.py (now); verify/, security/, backup-restore/ (later tasks)
+scripts                 spec checks, dev helpers, release verification, security and backup/restore drills
 docs/adr                Architecture decision records (index: DECISIONS.md)
 docs/tasks              Full task contracts per wave; TASKS.md is the queue index (DEC-048)
 docs/themes, docs/plugins   Theme and plugin development guides
 docs/api                OpenAPI contract generated from packages/core (TASK-024)
-docs/operations, docs/security   Runbooks and security evidence (later tasks)
+docs/operations, docs/security   Runbooks and security evidence
 .delivery               delivery-ledger evidence (tool-owned)
 ```
+
+## Adding a dashboard feature
+
+1. Find its owner in [CODEMAP.md](./CODEMAP.md) and the relevant contract in [TASKS.md](./TASKS.md). Keep route-specific code beside the Astro page. Share UI in `components/admin/<feature>/` only when multiple routes use it.
+2. Load initial state on the server. Keep tenant identifiers out of personal account URLs. Enforce permissions in the loader and API, then pass only the necessary display fields and capabilities to the island.
+3. Register menu destinations in [navigation.ts](./apps/web/src/components/admin/navigation.ts). Verify the sidebar, command search, mobile drawer, direct URL, and denied role. Add a focused case under the owning task.
+4. Refresh the code map when ownership changes. With the optional local CLI: `codemap --changed HEAD`, `codemap`, then `codemap --check --expect-profile project`. Use the links and the spec checks below without that CLI.
 
 ## Verification checks
 
@@ -75,11 +84,12 @@ pnpm lint && pnpm typecheck && pnpm build     # ESLint, Astro/TS typecheck, SSR 
 pnpm test:unit && pnpm test:integration       # 110 unit suites + 94 Cloudflare workerd D1/DO integration suites
 node scripts/security/run-security-suite.mjs  # 375-route parity, 50-endpoint cross-tenant BOLA & local DAST
 node scripts/verify/release-gate.mjs          # Full M1 + M2 static release gate (109 tasks)
+node tests/task-093/tenant-themes.mjs         # After a fresh build: six activations, public routes and lead delivery
 ```
 
 ## Open gates
 
-No product decision is open (DEC-045..DEC-048), and all local/CI M1 + M2 engineering gates pass (`4 / 4` hosted GitHub Actions workflows GREEN). What remains requires live accounts, owner authorization, or legal counsel: external staging/provider/legal gates `EXT-01..EXT-10` ([docs/operations/release-checklist.md](./docs/operations/release-checklist.md)) and the three live verifications in [STATUS.md](./STATUS.md).
+Hosted results apply to the revision tested. Check [STATUS.md](./STATUS.md) for the recorded revision and repeat verification on the intended release. The following require live accounts, owner authorization, or legal counsel: external staging/provider/legal gates `EXT-01..EXT-10` ([docs/operations/release-checklist.md](./docs/operations/release-checklist.md)) and the three live verifications in [STATUS.md](./STATUS.md).
 
 ## Environment
 

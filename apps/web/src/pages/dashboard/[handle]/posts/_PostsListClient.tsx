@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   EyeIcon,
   GlobeIcon,
@@ -66,6 +66,7 @@ export interface PostsListClientProps {
   readonly handle: string;
   readonly basePath: string;
   readonly permissions: CmsAdminPermissions;
+  readonly initialFilters?: { status: string; categoryId?: number; tagId?: number; search: string };
   readonly initialItems: readonly PostListItemDto[];
   readonly initialNextCursor: string | null;
   readonly initialHasMore: boolean;
@@ -84,6 +85,7 @@ export function PostsListClient({
   handle,
   basePath,
   permissions,
+  initialFilters,
   initialItems,
   initialNextCursor,
   initialHasMore,
@@ -94,10 +96,11 @@ export function PostsListClient({
   const [nextCursor, setNextCursor] = useState<string | null>(initialNextCursor);
   const [hasMore, setHasMore] = useState(initialHasMore);
 
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [tagFilter, setTagFilter] = useState("");
-  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState(initialFilters?.status ?? "all");
+  const [categoryFilter, setCategoryFilter] = useState(String(initialFilters?.categoryId ?? ""));
+  const [tagFilter, setTagFilter] = useState(String(initialFilters?.tagId ?? ""));
+  const [search, setSearch] = useState(initialFilters?.search ?? "");
+  const requestId = useRef(0);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [trashTarget, setTrashTarget] = useState<PostListItemDto | null>(null);
@@ -116,6 +119,7 @@ export function PostsListClient({
       readonly cursor?: string | null;
       readonly append?: boolean;
     }) => {
+      const id = ++requestId.current;
       setLoading(true);
       try {
         const activeStatus = opts?.status ?? statusFilter;
@@ -133,17 +137,26 @@ export function PostsListClient({
         const res = await cmsFetchJson<PostListApiResponse>(
           `/api/tenants/${encodeURIComponent(handle)}/posts?${params.toString()}`,
         );
+        if (id !== requestId.current) return;
+        const url = new URL(window.location.href);
+        for (const key of ["status", "categoryId", "tagId", "search"]) {
+          const value = params.get(key);
+          if (value && !(key === "status" && value === "all")) url.searchParams.set(key, value);
+          else url.searchParams.delete(key);
+        }
+        window.history.replaceState(window.history.state, "", url);
         setItems((prev) => (opts?.append ? [...prev, ...res.items] : res.items));
         setNextCursor(res.page.nextCursor);
         setHasMore(res.page.hasMore);
       } catch (err) {
+        if (id !== requestId.current) return;
         setFeedback({
           tone: "destructive",
           title: "Gagal memuat daftar artikel",
           message: err instanceof Error ? err.message : "Terjadi kesalahan saat memuat artikel.",
         });
       } finally {
-        setLoading(false);
+        if (id === requestId.current) setLoading(false);
       }
     },
     [handle, statusFilter, categoryFilter, tagFilter, search],
@@ -322,7 +335,7 @@ export function PostsListClient({
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
-          role="tablist"
+          role="group"
           aria-label="Filter status artikel"
           className="flex flex-wrap items-center gap-1 rounded-md border border-border bg-card p-1"
         >
@@ -330,10 +343,9 @@ export function PostsListClient({
             <Button
               key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={statusFilter === tab.id}
+              aria-pressed={statusFilter === tab.id}
               size="sm"
-              variant={statusFilter === tab.id ? "default" : "ghost"}
+              variant={statusFilter === tab.id ? "secondary" : "ghost"}
               onClick={() => {
                 setStatusFilter(tab.id);
                 void loadPosts({ status: tab.id });

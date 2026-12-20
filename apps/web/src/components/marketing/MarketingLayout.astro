@@ -40,7 +40,7 @@ const waHref = `https://wa.me/${encodeURIComponent(salesWhatsapp)}?text=${encode
 )}`;
 
 const navItems = [
-  { key: "home", href: "/marketing", label: "Beranda" },
+  { key: "home", href: "/", label: "Beranda" },
   { key: "demo", href: "/marketing/demo", label: "Demo 6 Tema" },
   { key: "pricing", href: "/marketing/harga", label: "Harga" },
 ] as const;
@@ -89,7 +89,7 @@ const organizationSchema = {
 
     <header class="mk-header">
       <div class="mk-container mk-header-inner">
-        <a class="mk-brand" href="/marketing" aria-label="Beranda PunyaSitus">
+        <a class="mk-brand" href="/" aria-label="Beranda PunyaSitus">
           <span class="mk-brand-mark" aria-hidden="true">PS</span>
           <span>PunyaSitus</span>
         </a>
@@ -149,7 +149,7 @@ const organizationSchema = {
       <div class="mk-container">
         <div class="mk-footer-grid">
           <div style="display:flex;flex-direction:column;gap:0.65rem;">
-            <a class="mk-brand" href="/marketing">
+            <a class="mk-brand" href="/">
               <span class="mk-brand-mark" aria-hidden="true">PS</span>
               <span>PunyaSitus</span>
             </a>
@@ -164,7 +164,7 @@ const organizationSchema = {
           <div>
             <h3 style="font-size:0.9375rem;">Produk &amp; Demo</h3>
             <ul class="mk-footer-links">
-              <li><a href="/marketing">Beranda</a></li>
+              <li><a href="/">Beranda</a></li>
               <li><a href="/marketing/harga">Harga &amp; Paket</a></li>
               <li><a href="/marketing/demo">Galeri 6 Tema Demo</a></li>
               <li><a href={waHref} rel="noopener noreferrer" target="_blank">Konsultasi WhatsApp</a></li>

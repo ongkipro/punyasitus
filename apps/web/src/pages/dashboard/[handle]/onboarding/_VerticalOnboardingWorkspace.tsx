@@ -964,7 +964,7 @@ export function VerticalOnboardingWorkspace({
 
             <CardContent className="space-y-4">
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <h3 className="text-xs font-semibold text-muted-foreground">
                   Aset Draf yang Disiapkan
                 </h3>
                 {state.contentSummary.isPopulatedTenant && (

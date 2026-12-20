@@ -1,0 +1,37 @@
+---
+import "./styles/theme.css";
+import type { TenantShellData } from "../../core/public-data.ts";
+
+export interface Props {
+  readonly shell: TenantShellData;
+  readonly routeKind: string;
+  readonly isFocused: boolean;
+}
+
+const { shell, routeKind, isFocused } = Astro.props;
+---
+
+<div
+  class="ct-theme-root"
+  data-ps-platform-theme="catalog"
+  data-ps-style-variant={shell.themeStyle.variants.styleVariant}
+  data-ps-route-kind={routeKind}
+  data-testid="platform-theme-catalog"
+>
+  {!isFocused && (
+    <div class="ct-spec-bar" data-testid="catalog-spec-bar">
+      <div class="ps-container ct-spec-inner">
+        <span>
+          Katalog Produk <strong>{shell.business.name}</strong>
+        </span>
+        <ul class="ct-spec-tags">
+          {shell.business.city && (
+            <li class="ct-spec-tag">{shell.business.city}</li>
+          )}
+        </ul>
+      </div>
+    </div>
+  )}
+
+  <slot />
+</div>

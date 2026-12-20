@@ -1,5 +1,4 @@
 ---
-import "./styles/theme.css";
 import SEOHead from "../../components/SEOHead.astro";
 import type { PublicThemeRouteShellContract } from "../../core/theme-registry.ts";
 import DefaultLayout from "../default/Layout.astro";
@@ -10,12 +9,13 @@ export interface Props {
   readonly pageDescription?: string;
 }
 
-const { contract, pageTitle, pageDescription } = Astro.props;
-const isFocused = contract.shell.layoutMode === "focused";
+const { contract, pageTitle, pageDescription, ...options } = Astro.props;
 ---
 
 <DefaultLayout
   shell={contract.shell}
+  frameOptions={options}
+  routeKind={contract.routeKind}
   pageTitle={pageTitle}
   pageDescription={pageDescription}
   currentPath={contract.pathname}
@@ -35,32 +35,6 @@ const isFocused = contract.shell.layoutMode === "focused";
     omitDescription={true}
   />
 
-  <div
-    class="ct-theme-root"
-    data-ps-platform-theme="catalog"
-    data-ps-style-variant={contract.shell.themeStyle.variants.styleVariant}
-    data-ps-route-kind={contract.routeKind}
-    data-testid="platform-theme-catalog"
-  >
-    {!isFocused && (
-      <div class="ct-spec-bar" data-testid="catalog-spec-bar">
-        <div class="ps-container ct-spec-inner">
-          <span>
-            Katalog Produk <strong>{contract.shell.business.name}</strong> — Informasi &amp; pemesanan melalui WhatsApp
-          </span>
-          <ul class="ct-spec-tags">
-            <li class="ct-spec-tag">Ecer &amp; Grosir</li>
-            <li class="ct-spec-tag">Tanya Stok Langsung</li>
-            {contract.shell.business.city && (
-              <li class="ct-spec-tag">{contract.shell.business.city}</li>
-            )}
-          </ul>
-        </div>
-      </div>
-    )}
-
-    <slot />
-  </div>
-
+  <slot />
   <slot name="floating" slot="floating" />
 </DefaultLayout>

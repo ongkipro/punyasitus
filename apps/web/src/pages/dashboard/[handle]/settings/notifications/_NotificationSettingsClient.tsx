@@ -241,7 +241,7 @@ export function NotificationSettingsClient(props: NotificationSettingsClientProp
                 aria-busy={saving}
                 disabled={saving}
                 onClick={handleToggle}
-                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 ${
+                className={`relative inline-flex h-11 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-clip-content py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60 ${
                   enabled ? "bg-primary" : "bg-border"
                 }`}
               >
@@ -295,7 +295,7 @@ export function NotificationSettingsClient(props: NotificationSettingsClientProp
               <MailIcon className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
               <span className="leading-relaxed">
                 Dikirim hanya ke akun <strong className="text-foreground">Pemilik Situs (Owner)</strong> dari{" "}
-                <code className="break-all rounded bg-card px-1 py-0.5 text-[11px] text-foreground">
+                <code className="break-all rounded bg-card px-1 py-0.5 text-xs text-foreground">
                   noreply@notif.punyasitus.com
                 </code>
               </span>

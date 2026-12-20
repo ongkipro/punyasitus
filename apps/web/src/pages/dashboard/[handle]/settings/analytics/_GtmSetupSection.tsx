@@ -639,7 +639,7 @@ export function GtmSetupSection({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <span className="text-sm font-medium text-foreground">{vendor.label}</span>
-                        <Badge variant="outline" className="text-[11px]">
+                        <Badge variant="outline" className="text-xs">
                           {vendor.consentLabel}
                         </Badge>
                       </div>
@@ -931,7 +931,7 @@ export function GtmSetupSection({
                   >
                     <span
                       aria-hidden="true"
-                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
+                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border text-xs font-bold ${
                         checked
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-input bg-card text-transparent"
@@ -996,13 +996,13 @@ export function GtmSetupSection({
                   {row.fields.map((field) => (
                     <code
                       key={field}
-                      className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px]"
+                      className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs"
                     >
                       {field}
                     </code>
                   ))}
                 </div>
-                <p className="border-t border-border pt-2 text-[11px] text-muted-foreground">
+                <p className="border-t border-border pt-2 text-xs text-muted-foreground">
                   Privasi: {row.piiPolicyId}
                 </p>
               </div>
@@ -1031,7 +1031,7 @@ export function GtmSetupSection({
                         {row.fields.map((field) => (
                           <code
                             key={field}
-                            className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px]"
+                            className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs"
                           >
                             {field}
                           </code>

@@ -957,59 +957,73 @@ export function GroupedSettingsWorkspace({
         </Alert>
       )}
 
-      {/* Horizontal Accessible Tablist Navigation */}
-      <div className="overflow-x-auto pb-1">
-        <div
-          role="tablist"
-          aria-label="Grup pengaturan situs"
-          className="inline-flex min-w-full items-center gap-1 rounded-lg border border-border bg-muted/60 p-1 sm:min-w-0"
-        >
-          {SETTINGS_TABS.map((tab, idx) => {
-            const selected = activeTab === tab.id;
-            const dirty = Boolean(dirtyTabs[tab.id]);
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  tabButtonRefs.current[tab.id] = el;
-                }}
-                type="button"
-                role="tab"
-                id={`settings-tab-${tab.id}`}
-                aria-selected={selected}
-                aria-controls={`settings-panel-${tab.id}`}
-                tabIndex={selected ? 0 : -1}
-                onClick={() => setActiveTab(tab.id)}
-                onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                data-testid={`settings-tab-${tab.id}`}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9 ${
-                  selected
-                    ? "bg-card text-foreground shadow-xs ring-1 ring-border"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tab.id === "general" && <SettingsIcon className="size-4" aria-hidden="true" />}
-                {tab.id === "business" && <Building2Icon className="size-4" aria-hidden="true" />}
-                {tab.id === "reading" && <BookOpenIcon className="size-4" aria-hidden="true" />}
-                {tab.id === "seo" && <SearchIcon className="size-4" aria-hidden="true" />}
-                {tab.id === "privacy" && <ShieldCheckIcon className="size-4" aria-hidden="true" />}
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span className="sm:hidden">{tab.shortLabel}</span>
-                {dirty && (
-                  <span
-                    className="size-2 rounded-full bg-primary"
-                    aria-label="Ada perubahan belum disimpan"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {/* Grouped Settings Layout: Borderless soft-surface 260px rail on desktop + mobile selector */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16.25rem_minmax(0,1fr)]">
+        <aside className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+          <div className="rounded-xl bg-surface-subtle p-2">
+            <p className="px-2.5 pt-1 pb-2 text-xs font-medium text-muted-foreground">
+              Grup Pengaturan
+            </p>
+            <div
+              role="tablist"
+              aria-label="Grup pengaturan situs"
+              className="grid grid-cols-2 gap-1 sm:flex sm:flex-wrap lg:flex-col"
+            >
+              {SETTINGS_TABS.map((tab, idx) => {
+                const selected = activeTab === tab.id;
+                const dirty = Boolean(dirtyTabs[tab.id]);
+                return (
+                  <button
+                    key={tab.id}
+                    ref={(el) => {
+                      tabButtonRefs.current[tab.id] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    id={`settings-tab-${tab.id}`}
+                    aria-selected={selected}
+                    aria-controls={`settings-panel-${tab.id}`}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => setActiveTab(tab.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                    data-testid={`settings-tab-${tab.id}`}
+                    className={`group flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:w-full lg:items-start ${
+                      selected
+                        ? "bg-card font-medium text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.06)]"
+                        : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5 lg:items-start">
+                      <span className="mt-0.5 shrink-0">
+                        {tab.id === "general" && <SettingsIcon className="size-4" aria-hidden="true" />}
+                        {tab.id === "business" && <Building2Icon className="size-4" aria-hidden="true" />}
+                        {tab.id === "reading" && <BookOpenIcon className="size-4" aria-hidden="true" />}
+                        {tab.id === "seo" && <SearchIcon className="size-4" aria-hidden="true" />}
+                        {tab.id === "privacy" && <ShieldCheckIcon className="size-4" aria-hidden="true" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block wrap-anywhere">{tab.label}</span>
+                        <span className="hidden line-clamp-1 text-xs font-normal text-muted-foreground lg:block">
+                          {tab.description}
+                        </span>
+                      </span>
+                    </span>
+                    {dirty && (
+                      <span
+                        data-status-dot=""
+                        className="mt-1 size-2 shrink-0 rounded-full bg-primary"
+                        aria-label="Ada perubahan belum disimpan"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
 
-      {/* Main Content Grid: Active Group Form + Related Modules Rail */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        {/* Active Tab Panel */}
+        {/* Active Tab Panel + Related Modules Rail */}
+        <div className="min-w-0 space-y-6">
         <div
           role="tabpanel"
           id={`settings-panel-${activeTab}`}
@@ -2611,7 +2625,7 @@ export function GroupedSettingsWorkspace({
                   <BarChart3Icon className="size-4 text-primary" aria-hidden="true" />
                   Analitik & Piksel
                 </span>
-                <Badge variant="outline" className="text-[11px]">
+                <Badge variant="outline" className="text-xs">
                   Owner/Admin
                 </Badge>
               </a>
@@ -2626,7 +2640,7 @@ export function GroupedSettingsWorkspace({
                     <GlobeIcon className="size-4 text-primary" aria-hidden="true" />
                     Domain Kustom
                   </span>
-                  <Badge variant="outline" className="text-[11px]">
+                  <Badge variant="outline" className="text-xs">
                     Pemilik
                   </Badge>
                 </a>
@@ -2642,7 +2656,7 @@ export function GroupedSettingsWorkspace({
                     <UsersIcon className="size-4 text-primary" aria-hidden="true" />
                     Anggota Tim
                   </span>
-                  <Badge variant="outline" className="text-[11px]">
+                  <Badge variant="outline" className="text-xs">
                     Pemilik
                   </Badge>
                 </a>
@@ -2658,7 +2672,7 @@ export function GroupedSettingsWorkspace({
                     <CreditCardIcon className="size-4 text-primary" aria-hidden="true" />
                     Langganan & Tagihan
                   </span>
-                  <Badge variant="outline" className="text-[11px]">
+                  <Badge variant="outline" className="text-xs">
                     Pemilik
                   </Badge>
                 </a>
@@ -2673,7 +2687,7 @@ export function GroupedSettingsWorkspace({
                   <UserIcon className="size-4 text-primary" aria-hidden="true" />
                   Akun Pribadi
                 </span>
-                <Badge variant="outline" className="text-[11px]">
+                <Badge variant="outline" className="text-xs">
                   Pribadi
                 </Badge>
               </a>
@@ -2701,6 +2715,7 @@ export function GroupedSettingsWorkspace({
             </CardContent>
           </Card>
         </aside>
+        </div>
       </div>
 
       {/* Media Picker Sheet (Base UI) */}

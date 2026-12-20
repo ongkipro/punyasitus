@@ -1,5 +1,4 @@
 ---
-import "./styles/theme.css";
 import SEOHead from "../../components/SEOHead.astro";
 import type { PublicThemeRouteShellContract } from "../../core/theme-registry.ts";
 import DefaultLayout from "../default/Layout.astro";
@@ -11,12 +10,13 @@ export interface Props {
   readonly affiliationLabel?: string | null;
 }
 
-const { contract, pageTitle, pageDescription, affiliationLabel = null } = Astro.props;
-const isFocused = contract.shell.layoutMode === "focused";
+const { contract, pageTitle, pageDescription, ...options } = Astro.props;
 ---
 
 <DefaultLayout
   shell={contract.shell}
+  frameOptions={options}
+  routeKind={contract.routeKind}
   pageTitle={pageTitle}
   pageDescription={pageDescription}
   currentPath={contract.pathname}
@@ -36,34 +36,6 @@ const isFocused = contract.shell.layoutMode === "focused";
     omitDescription={true}
   />
 
-  <div
-    class="sl-theme-root"
-    data-ps-platform-theme="sales"
-    data-ps-style-variant={contract.shell.themeStyle.variants.styleVariant}
-    data-ps-route-kind={contract.routeKind}
-    data-testid="platform-theme-sales"
-  >
-    {!isFocused && (
-      <div class="sl-authority-bar" data-testid="sales-authority-bar">
-        <div class="ps-container sl-authority-inner">
-          <span class="sl-authority-pill">
-            <span class="sl-authority-dot" aria-hidden="true"></span>
-            {affiliationLabel ?? contract.shell.business.name}
-          </span>
-          {contract.shell.business.city && (
-            <p class="sl-authority-meta">
-              Area layanan: {contract.shell.business.city}
-              {contract.shell.business.weekdayHours
-                ? ` · ${contract.shell.business.weekdayHours}`
-                : ""}
-            </p>
-          )}
-        </div>
-      </div>
-    )}
-
-    <slot />
-  </div>
-
+  <slot />
   <slot name="floating" slot="floating" />
 </DefaultLayout>

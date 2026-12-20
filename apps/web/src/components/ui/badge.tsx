@@ -4,18 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:pointer-events-none [&>svg]:size-3",
+  "group/badge inline-flex h-6 w-fit shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-transparent px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground",
-        secondary: "border-border bg-secondary text-secondary-foreground",
-        outline: "border-border bg-card text-foreground",
-        success: "border-success-border bg-success-soft text-success",
-        warning: "border-warning-border bg-warning-soft text-warning",
-        info: "border-info-border bg-info-soft text-info",
-        destructive:
-          "border-destructive-border bg-destructive-soft text-destructive",
+        default: "bg-primary text-primary-foreground",
+        secondary: "bg-secondary text-secondary-foreground",
+        outline: "bg-surface-hover text-foreground",
+        success: "bg-success-soft text-success",
+        warning: "bg-warning-soft text-warning",
+        caution: "bg-caution-soft text-caution",
+        info: "bg-info-soft text-info",
+        violet: "bg-violet-soft text-violet",
+        destructive: "bg-destructive-soft text-destructive",
       },
     },
     defaultVariants: {

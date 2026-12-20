@@ -1,0 +1,56 @@
+---
+import "./styles/theme.css";
+import type { TenantShellData } from "../../core/public-data.ts";
+import type { CredentialDisplayItem } from "./Layout.astro";
+
+export interface Props {
+  readonly shell: TenantShellData;
+  readonly routeKind: string;
+  readonly isFocused: boolean;
+  readonly credentials?: readonly CredentialDisplayItem[];
+}
+
+const { shell, routeKind, isFocused, credentials = [] } = Astro.props;
+---
+
+<div
+  class="cp-theme-root"
+  data-ps-platform-theme="compro"
+  data-ps-style-variant={shell.themeStyle.variants.styleVariant}
+  data-ps-route-kind={routeKind}
+  data-testid="platform-theme-compro"
+>
+  {!isFocused && (
+    <div class="cp-utility-bar" data-testid="compro-credential-bar">
+      <div class="ps-container cp-utility-inner">
+        <span class="cp-utility-kicker">
+          <span class="cp-utility-swatch" aria-hidden="true"></span>
+          {shell.business.name}
+        </span>
+        <ul class="cp-utility-facts">
+          {shell.business.city && <li>{shell.business.city}</li>}
+          {shell.business.weekdayHours && (
+            <li>{shell.business.weekdayHours}</li>
+          )}
+        </ul>
+      </div>
+    </div>
+  )}
+
+  {!isFocused && credentials.length > 0 && (
+    <div class="cp-credentials-strip" aria-label="Legalitas dan sertifikasi usaha">
+      <div class="ps-container">
+        <ul class="cp-credentials-list">
+          {credentials.map((cred) => (
+            <li class="cp-credential-pill">
+              <span class="cp-credential-label">{cred.label}:</span>
+              <span>{cred.value}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )}
+
+  <slot />
+</div>

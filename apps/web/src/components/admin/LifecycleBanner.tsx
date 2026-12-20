@@ -20,9 +20,9 @@ export interface LifecycleBannerProps {
 export function LifecycleBanner({
   status,
   daysRemaining = 7,
-  lockDeadlineLabel = "26 Nov 2026, 23:59 WIB (H+4)",
-  billingHref = "#langganan",
-  supportHref = "#bantuan",
+  lockDeadlineLabel,
+  billingHref,
+  supportHref,
   reason,
 }: LifecycleBannerProps) {
   if (status === "active") return null;
@@ -40,7 +40,7 @@ export function LifecycleBanner({
           Aktifkan paket langganan sebelum periode berakhir agar domain dan
           konten tidak terkunci.
         </AlertDescription>
-        <AlertAction>
+        {billingHref && <AlertAction>
           <Button
             size="sm"
             className="min-h-11 md:min-h-8"
@@ -48,7 +48,7 @@ export function LifecycleBanner({
           >
             Pilih paket langganan
           </Button>
-        </AlertAction>
+        </AlertAction>}
       </Alert>
     );
   }
@@ -58,8 +58,7 @@ export function LifecycleBanner({
       <Alert variant="warning" role="status" data-lifecycle-banner="grace">
         <AlertTriangleIcon className="size-4" aria-hidden="true" />
         <AlertTitle>
-          Masa tenggang langganan: situs dikunci otomatis pada{" "}
-          <span className="tabular-nums">{lockDeadlineLabel}</span>
+          Masa tenggang langganan{lockDeadlineLabel && `: situs dikunci pada ${lockDeadlineLabel}`}
         </AlertTitle>
         <AlertDescription>
           Tagihan langganan belum terselesaikan (sisa masa tenggang{" "}
@@ -67,7 +66,7 @@ export function LifecycleBanner({
           publik masih dapat diakses sementara, namun perubahan konten akan
           dikunci otomatis saat batas waktu H+4 tercapai.
         </AlertDescription>
-        <AlertAction>
+        {billingHref && <AlertAction>
           <Button
             size="sm"
             className="min-h-11 md:min-h-8"
@@ -75,7 +74,7 @@ export function LifecycleBanner({
           >
             Bayar tagihan sekarang
           </Button>
-        </AlertAction>
+        </AlertAction>}
       </Alert>
     );
   }
@@ -90,7 +89,7 @@ export function LifecycleBanner({
           dinonaktifkan sementara. Data situs Anda tetap aman dan akan aktif
           kembali setelah perpanjangan selesai.
         </AlertDescription>
-        <AlertAction>
+        {billingHref && <AlertAction>
           <Button
             size="sm"
             className="min-h-11 md:min-h-8"
@@ -98,7 +97,7 @@ export function LifecycleBanner({
           >
             Aktifkan kembali langganan
           </Button>
-        </AlertAction>
+        </AlertAction>}
       </Alert>
     );
   }
@@ -113,7 +112,7 @@ export function LifecycleBanner({
         {reason ??
           "Situs ini ditangguhkan sementara karena pelanggaran kebijakan atau peninjauan keamanan. Pengunjung publik tidak dapat mengakses situs hingga peninjauan selesai."}
       </AlertDescription>
-      <AlertAction>
+      {supportHref && <AlertAction>
         <Button
           size="sm"
           variant="outline"
@@ -122,7 +121,7 @@ export function LifecycleBanner({
         >
           Hubungi tim dukungan
         </Button>
-      </AlertAction>
+      </AlertAction>}
     </Alert>
   );
 }

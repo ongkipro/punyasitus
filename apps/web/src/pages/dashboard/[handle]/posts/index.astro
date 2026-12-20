@@ -10,8 +10,22 @@ if (!resolved.ok) {
 }
 
 const { ctx } = resolved;
+const query = Astro.url.searchParams;
+const rawStatus = query.get("status");
+const status = rawStatus === "draft" || rawStatus === "published" || rawStatus === "trashed" ? rawStatus : "all";
+function filterId(key: string) {
+  const value = query.get(key);
+  return value && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : undefined;
+}
+const filters = {
+  status,
+  categoryId: filterId("categoryId"),
+  tagId: filterId("tagId"),
+  search: query.get("search")?.trim() ?? "",
+} as const;
+
 const [postsRes, catsRes, tagsRes] = await Promise.all([
-  listPosts(ctx.tenantDb, { status: "all", limit: 20, sortOrder: "desc" }),
+  listPosts(ctx.tenantDb, { ...filters, limit: 20, sortOrder: "desc" }),
   listBlogTaxonomies(ctx.tenantDb, { kind: "post_category", limit: 100 }),
   listBlogTaxonomies(ctx.tenantDb, { kind: "post_tag", limit: 100 }),
 ]);
@@ -49,6 +63,7 @@ const initialItems: PostListItemDto[] = postsRes.items.map((p) => ({
     handle={ctx.handle}
     basePath={ctx.basePath}
     permissions={ctx.permissions}
+    initialFilters={filters}
     initialItems={initialItems}
     initialNextCursor={postsRes.page.nextCursor}
     initialHasMore={postsRes.page.hasMore}

@@ -95,6 +95,17 @@ async function buildRealCmsAdminFixtures() {
     userRoleLabel="Pemilik Situs"
   `;
 
+  const postsListImport = path.join(webDir, "src/pages/dashboard/[handle]/posts/_PostsListClient.tsx");
+  fs.writeFileSync(path.join(pagesDir, "posts-list.astro"), `---
+import DashboardLayout from ${JSON.stringify(layoutImport)};
+import { PostsListClient } from ${JSON.stringify(postsListImport)};
+---
+<DashboardLayout ${layoutProps("Artikel", "articles")}>
+  <PostsListClient client:load handle="alpha-studio" basePath="/dashboard/alpha-studio"
+    permissions={${ownerPermissions}} initialItems={[]} initialNextCursor={null} initialHasMore={false}
+    initialFilters={{status:"draft",search:"ruang"}} categories={[]} tags={[]} />
+</DashboardLayout>`);
+
   // 1. Pages List
   fs.writeFileSync(
     path.join(pagesDir, "pages-list.astro"),
@@ -629,6 +640,7 @@ async function startCmsFixtureServer(outDir) {
           found.slug = body.slug ?? found.slug;
           found.layoutMode = body.layoutMode ?? found.layoutMode;
           found.sections = body.sections ?? found.sections;
+          found.hasUnpublishedChanges = true;
           found.version += 1;
           return json(200, found);
         }
@@ -656,6 +668,9 @@ async function startCmsFixtureServer(outDir) {
     }
 
     // --- Posts API ---
+    if (url.pathname === "/api/tenants/alpha-studio/posts" && method === "GET") {
+      return json(200, { items: [], page: { nextCursor: null, hasMore: false, limit: 20 } });
+    }
     if (url.pathname === "/api/tenants/alpha-studio/posts" && method === "POST") {
       const body = JSON.parse((await readBodyBuffer(req)).toString("utf8"));
       state.lastPostPayload = body;
@@ -687,9 +702,15 @@ async function startCmsFixtureServer(outDir) {
         version: 1,
       });
     }
+    if (url.pathname === "/api/tenants/alpha-studio/catalog/31" && method === "PATCH") {
+      const body = JSON.parse((await readBodyBuffer(req)).toString("utf8"));
+      state.lastOfferingPayload = body;
+      return json(200, { id: 31, slug: body.slug, status: "published", version: body.version + 1 });
+    }
     const offeringPublishMatch = /^\/api\/tenants\/alpha-studio\/catalog\/(\d+)\/publish$/.exec(url.pathname);
     if (offeringPublishMatch && method === "POST") {
-      return json(200, { id: Number(offeringPublishMatch[1]), status: "published", version: 2 });
+      const body = JSON.parse((await readBodyBuffer(req)).toString("utf8"));
+      return json(200, { id: Number(offeringPublishMatch[1]), status: "published", version: body.version + 1 });
     }
 
     // --- Menus API ---
@@ -874,6 +895,24 @@ async function checkNoHorizontalOverflow(page, label) {
   );
 }
 
+async function checkEditorLayout(page, kind) {
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await checkNoHorizontalOverflow(page, `${kind} editor @ ${width}`);
+    const actions = page.locator("[data-editor-actions]");
+    const clipped = await actions.evaluate((el) => el.scrollWidth > el.clientWidth);
+    assert(!clipped, `${kind} editor actions must fit at ${width}px`);
+    if (screenshotDir) {
+      await page.screenshot({ path: path.join(screenshotDir, `${kind}-editor-${width}.png`) });
+    }
+  }
+  await page.evaluate(() => window.scrollTo(0, 450));
+  const save = await page.getByTestId(`${kind}-save-btn`).boundingBox();
+  assert(save && save.y >= 56 && save.y + save.height <= 900, `${kind} save must stay below the top bar`);
+  await page.evaluate(() => window.scrollTo(0, 0));
+}
+
 async function main() {
   const fixtures = await buildRealCmsAdminFixtures();
   const server = await startCmsFixtureServer(fixtures.outDir);
@@ -912,6 +951,28 @@ async function main() {
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
     // =========================================================================
+    // Recover the draft via the editor URL, without publishing it.
+    const idle = await context.newPage();
+    await idle.clock.install();
+    await idle.goto(`${server.baseUrl}/post-editor/`);
+    await idle.getByTestId("post-title-input").fill("Draf belum diterbitkan");
+    await idle.clock.fastForward(13000);
+    await idle.getByTestId("post-preview-link").waitFor({ timeout: 5000 });
+    assert(idle.url().endsWith("/posts/21"), "Autosave must replace /new with a recoverable draft URL");
+    assert(server.state.lastPostPayload.title === "Draf belum diterbitkan", "Autosave must persist current input");
+    await idle.close();
+
+    await page.goto(`${server.baseUrl}/posts-list/?status=draft&search=ruang`, { waitUntil: "networkidle" });
+    const search = page.getByTestId("posts-search-input");
+    assert(await search.inputValue() === "ruang", "Preserve server filters on hydration");
+    await search.fill("batu & kayu");
+    await search.press("Enter");
+    await page.waitForURL((url) => url.searchParams.get("search") === "batu & kayu" && url.searchParams.get("status") === "draft");
+    await page.setViewportSize({ width: 360, height: 800 });
+    await checkNoHorizontalOverflow(page, "article filters @ 360px");
+    await page.getByRole("button", { name: "Reset filter" }).click();
+    await page.waitForURL((url) => !url.search);
+
     // 1. PAGES LIST: Destructive confirmation dialog (cancel preserves, confirm deletes)
     // =========================================================================
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -944,6 +1005,7 @@ async function main() {
     await page.locator('[data-testid="page-add-section-btn"]').click();
     // Keyboard reorder section #2 up to #1
     await page.locator('[data-testid="page-section-up-1"]').click();
+    await checkEditorLayout(page, "page");
 
     await page.locator('[data-testid="page-save-btn"]').click();
     await page.waitForSelector('[data-testid="page-editor-feedback"]');
@@ -958,6 +1020,12 @@ async function main() {
     await page.waitForFunction(() =>
       document.querySelector('[data-testid="page-version-badge"]')?.textContent?.includes("v2"),
     );
+
+    await page.getByTestId("page-title-input").fill("Konsultasi dan renovasi");
+    await page.getByTestId("page-save-btn").click();
+    await page.getByTestId("page-republish-btn").click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="page-editor-screen"]')?.getAttribute("data-version") === "4");
+    assert(server.state.pages.find((p) => p.id === 10)?.status === "published", "Update must keep the page live");
 
     // Trigger 409 Stale-Write Conflict -> verify recovery banner & reload!
     server.state.forceNextPageConflict = true;
@@ -979,7 +1047,7 @@ async function main() {
     // =========================================================================
     await page.goto(`${server.baseUrl}/post-editor/`, { waitUntil: "networkidle" });
     await page.waitForSelector('[data-testid="post-richtext-editor"]');
-    await checkNoHorizontalOverflow(page, "post-editor @ 1440px");
+    await checkEditorLayout(page, "post");
 
     const editorMeta = await page.evaluate(() => {
       const el = document.querySelector('[data-testid="post-richtext-editor"]');
@@ -1139,6 +1207,7 @@ async function main() {
     await page.locator('[data-testid="offering-price-input"]').fill("25000000");
     await page.locator('[data-testid="offering-price-max-input"]').fill("45000000");
     await page.locator('[data-testid="offering-wa-override"]').fill("6281234567890");
+    await checkEditorLayout(page, "offering");
     await page.locator('[data-testid="offering-save-btn"]').click();
     await page.waitForSelector('[data-testid="offering-editor-feedback"]');
     assert(server.state.lastOfferingPayload?.priceMode === "range", "Expected range priceMode");
@@ -1151,6 +1220,11 @@ async function main() {
     );
 
     // =========================================================================
+    await page.getByTestId("offering-price-input").fill("26000000");
+    await page.getByTestId("offering-republish-btn").click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="offering-editor-screen"]')?.getAttribute("data-version") === "4");
+    assert(server.state.lastOfferingPayload.price === 26000000, "Republish must save the current price first");
+
     // 6. MENUS: Add item, reject unsafe URL, keyboard Move Up reorder, save + 360px screenshot
     // =========================================================================
     await page.setViewportSize({ width: 360, height: 800 });

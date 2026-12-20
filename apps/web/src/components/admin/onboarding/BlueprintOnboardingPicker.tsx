@@ -210,7 +210,7 @@ export function BlueprintOnboardingPicker({
 
           {blueprintId === "regulated_professional" && (
             <fieldset className="space-y-2 rounded-lg border border-border bg-card p-3.5">
-              <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <legend className="px-1 text-xs font-semibold text-muted-foreground">
                 Bidang Profesi Teregulasi
               </legend>
               <div className="flex flex-wrap gap-2">
@@ -272,7 +272,7 @@ export function BlueprintOnboardingPicker({
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="space-y-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                   <ShieldCheckIcon className="size-3.5 text-primary" aria-hidden="true" />
                   <span>Kredensial Opsional &amp; Pesan WhatsApp</span>
                 </p>
@@ -302,7 +302,7 @@ export function BlueprintOnboardingPicker({
               </div>
 
               <div className="space-y-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
                   <FileTextIcon className="size-3.5 text-primary" aria-hidden="true" />
                   <span>3 Kerangka Artikel Draf (Tidak Terbit Otomatis)</span>
                 </p>

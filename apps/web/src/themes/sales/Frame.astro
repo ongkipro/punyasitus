@@ -1,0 +1,42 @@
+---
+import "./styles/theme.css";
+import type { TenantShellData } from "../../core/public-data.ts";
+
+export interface Props {
+  readonly shell: TenantShellData;
+  readonly routeKind: string;
+  readonly isFocused: boolean;
+  readonly affiliationLabel?: string | null;
+}
+
+const { shell, routeKind, isFocused, affiliationLabel = null } = Astro.props;
+---
+
+<div
+  class="sl-theme-root"
+  data-ps-platform-theme="sales"
+  data-ps-style-variant={shell.themeStyle.variants.styleVariant}
+  data-ps-route-kind={routeKind}
+  data-testid="platform-theme-sales"
+>
+  {!isFocused && (
+    <div class="sl-authority-bar" data-testid="sales-authority-bar">
+      <div class="ps-container sl-authority-inner">
+        <span class="sl-authority-pill">
+          <span class="sl-authority-dot" aria-hidden="true"></span>
+          {affiliationLabel ?? shell.business.name}
+        </span>
+        {shell.business.city && (
+          <p class="sl-authority-meta">
+            Area layanan: {shell.business.city}
+            {shell.business.weekdayHours
+              ? ` · ${shell.business.weekdayHours}`
+              : ""}
+          </p>
+        )}
+      </div>
+    </div>
+  )}
+
+  <slot />
+</div>

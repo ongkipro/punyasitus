@@ -1,5 +1,4 @@
 ---
-import "./styles/theme.css";
 import SEOHead from "../../components/SEOHead.astro";
 import type { PublicThemeRouteShellContract } from "../../core/theme-registry.ts";
 import DefaultLayout from "../default/Layout.astro";
@@ -10,12 +9,13 @@ export interface Props {
   readonly pageDescription?: string;
 }
 
-const { contract, pageTitle, pageDescription } = Astro.props;
-const isFocused = contract.shell.layoutMode === "focused";
+const { contract, pageTitle, pageDescription, ...options } = Astro.props;
 ---
 
 <DefaultLayout
   shell={contract.shell}
+  frameOptions={options}
+  routeKind={contract.routeKind}
   pageTitle={pageTitle}
   pageDescription={pageDescription}
   currentPath={contract.pathname}
@@ -35,27 +35,6 @@ const isFocused = contract.shell.layoutMode === "focused";
     omitDescription={true}
   />
 
-  <div
-    class="rs-theme-root"
-    data-ps-platform-theme="resto"
-    data-ps-style-variant={contract.shell.themeStyle.variants.styleVariant}
-    data-ps-route-kind={contract.routeKind}
-    data-testid="platform-theme-resto"
-  >
-    {!isFocused && (
-      <div class="rs-hospitality-bar" data-testid="resto-hospitality-bar">
-        <div class="ps-container rs-hospitality-inner">
-          <span class="rs-hospitality-name">{contract.shell.business.name}</span>
-          <p class="rs-hospitality-hours">
-            {contract.shell.business.weekdayHours ?? "Buka setiap hari sesuai jadwal cabang"}
-            {contract.shell.business.city ? ` · ${contract.shell.business.city}` : ""}
-          </p>
-        </div>
-      </div>
-    )}
-
-    <slot />
-  </div>
-
+  <slot />
   <slot name="floating" slot="floating" />
 </DefaultLayout>

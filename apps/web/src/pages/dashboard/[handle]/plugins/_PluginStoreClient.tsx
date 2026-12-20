@@ -265,8 +265,8 @@ export function PluginStoreClient({
         variant: nextEnabled ? "success" : "info",
         title: nextEnabled ? `${item.name} aktif` : `${item.name} dinonaktifkan`,
         description: nextEnabled
-          ? "Plugin terisolasi kini aktif tanpa memodifikasi inti CMS situs Anda."
-          : "Data pengaturan & tabel plg_* tetap tersimpan aman jika diaktifkan kembali.",
+          ? "Plugin sudah aktif di situs Anda."
+          : "Data dan pengaturan tetap tersimpan untuk digunakan kembali.",
       });
     } catch {
       setNotice({
@@ -436,10 +436,7 @@ export function PluginStoreClient({
         </CardHeader>
 
         <CardContent className="space-y-2.5 text-xs text-muted-foreground">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>
-              Slug: <code className="font-mono text-foreground">{item.slug}</code>
-            </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 empty:hidden">
             {item.expiresAtIso ? (
               <span>
                 Berlaku s/d:{" "}
@@ -453,18 +450,11 @@ export function PluginStoreClient({
               </span>
             ) : null}
             {item.activeGrantScope ? (
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-xs">
                 {item.activeGrantScope === "agency" ? "Izin Agensi" : "Izin Khusus Klien"}
               </Badge>
             ) : null}
           </div>
-
-          {item.installed || isExpired ? (
-            <p className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs text-muted-foreground">
-              Data pengaturan &amp; tabel <code className="font-mono">plg_*</code> tetap tersimpan aman
-              meskipun plugin dinonaktifkan atau masa berlaku berakhir.
-            </p>
-          ) : null}
 
           {isCheckoutOpen && item.canTenantCheckout && billingPayer === "tenant" ? (
             <div
@@ -500,7 +490,7 @@ export function PluginStoreClient({
                   className="min-h-11 md:min-h-9"
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Belum termasuk PPN (non-PKP). Biaya channel AutoLaris ditampilkan terpisah dan kuitansi
                 PDF bernomor terbit otomatis setelah lunas.
               </p>
@@ -608,14 +598,13 @@ export function PluginStoreClient({
             <Badge variant={activeCount > 0 ? "success" : "secondary"}>{activeCount} aktif</Badge>
           </div>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Tambahkan fitur bisnis terkurasi tanpa mengubah inti CMS. Semua pengaturan plugin dikelola
-            rapi di sini tanpa memenuhi sidebar utama.
+            Pilih fitur tambahan untuk situs Anda dan kelola plugin yang sudah terpasang.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="flex max-w-sm items-center gap-2 text-xs text-muted-foreground">
           <ShieldCheckIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
-          <span>Frozen-Core Terisolasi · Maks 25 KiB JS Publik</span>
+          <span>Data dan pengaturan tetap tersimpan saat plugin dinonaktifkan atau lisensinya berakhir.</span>
         </div>
       </div>
 
@@ -683,8 +672,8 @@ export function PluginStoreClient({
                 <span
                   className={
                     selected
-                      ? "ml-1 rounded bg-primary-foreground/20 px-1.5 py-0.5 text-[11px] tabular-nums"
-                      : "ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums"
+                      ? "ml-1 rounded bg-primary-foreground/20 px-1.5 py-0.5 text-xs tabular-nums"
+                      : "ml-1 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground tabular-nums"
                   }
                 >
                   {tab.count}
@@ -1013,7 +1002,7 @@ export function PluginStoreClient({
                           <TableCell className="text-xs font-medium">
                             <div>{req.title}</div>
                             {req.linkedPluginSlug ? (
-                              <span className="font-mono text-[11px] text-muted-foreground">
+                              <span className="font-mono text-xs text-muted-foreground">
                                 Plugin: {req.linkedPluginSlug}
                               </span>
                             ) : null}

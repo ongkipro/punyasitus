@@ -10,6 +10,7 @@ import {
   BellOffIcon,
   CalendarIcon,
   CheckCircle2Icon,
+  ChevronRightIcon,
   ClockIcon,
   DownloadIcon,
   ExternalLinkIcon,
@@ -21,6 +22,7 @@ import {
   SearchIcon,
   Trash2Icon,
 } from "lucide-react";
+import { FilterChip, StatusBadge } from "@/components/admin/kit";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -639,33 +641,47 @@ export function LeadsInbox({
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
-          role="tablist"
+          role="group"
           aria-label="Filter status pesan masuk"
-          className="flex flex-wrap items-center gap-1 rounded-md border border-border bg-card p-1"
+          className="flex flex-wrap items-center gap-1 rounded-xl bg-surface-subtle p-1"
         >
           {FILTER_TABS.map((tab) => {
             const selected = statusFilter === tab.id;
             const count = counts[tab.id];
+            const dotTone =
+              tab.id === "new"
+                ? "bg-info"
+                : tab.id === "contacted"
+                  ? "bg-warning"
+                  : tab.id === "closed"
+                    ? "bg-success"
+                    : null;
             return (
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={selected}
+                aria-pressed={selected}
                 data-testid={`leads-filter-${tab.id}`}
                 onClick={() => handleFilterChange(tab.id)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-8 ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-[color,background-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-8 ${
                   selected
-                    ? "bg-primary text-primary-foreground"
-                    : "text-foreground hover:bg-muted"
+                    ? "bg-card text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.08)]"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
+                {dotTone && (
+                  <span
+                    data-status-dot=""
+                    aria-hidden="true"
+                    className={`size-1.5 shrink-0 rounded-full ${dotTone}`}
+                  />
+                )}
                 <span>{tab.label}</span>
                 <span
-                  className={`rounded-sm px-1.5 py-0.5 text-xs tabular-nums ${
+                  className={`rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                     selected
-                      ? "bg-primary-foreground/20 text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
+                      ? "bg-muted text-foreground"
+                      : "bg-card/80 text-muted-foreground"
                   }`}
                 >
                   {count}
@@ -712,6 +728,28 @@ export function LeadsInbox({
           </Button>
         </form>
       </div>
+
+      {(statusFilter !== "all" || activeSearch) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">Filter aktif:</span>
+          {statusFilter !== "all" && (
+            <FilterChip
+              label={`Status: ${STATUS_LABELS[statusFilter]}`}
+              onRemove={() => handleFilterChange("all")}
+            />
+          )}
+          {activeSearch && (
+            <FilterChip
+              label={`Cari: "${activeSearch}"`}
+              onRemove={() => {
+                setSearchInput("");
+                setActiveSearch("");
+                void fetchLeads({ status: statusFilter, search: "" });
+              }}
+            />
+          )}
+        </div>
+      )}
 
       {/* Empty State vs List */}
       {items.length === 0 ? (
@@ -833,12 +871,11 @@ export function LeadsInbox({
                         )}
                       </TableCell>
                       <TableCell className="align-top">
-                        <Badge
-                          variant={STATUS_BADGE_VARIANT[lead.status]}
-                          data-testid={`lead-status-badge-${lead.id}`}
-                        >
-                          {STATUS_LABELS[lead.status]}
-                        </Badge>
+                        <span data-testid={`lead-status-badge-${lead.id}`}>
+                          <StatusBadge tone={STATUS_BADGE_VARIANT[lead.status]}>
+                            {STATUS_LABELS[lead.status]}
+                          </StatusBadge>
+                        </span>
                       </TableCell>
                       <TableCell className="align-top text-xs text-muted-foreground tabular-nums">
                         {formatDateTimeWib(lead.createdAt)}
@@ -858,17 +895,18 @@ export function LeadsInbox({
                                 />
                               }
                             >
-                              <MessageCircleIcon className="size-3.5 text-primary" aria-hidden="true" />
+                              <MessageCircleIcon className="size-3.5 text-success" aria-hidden="true" />
                               <span>WhatsApp</span>
                             </Button>
                           )}
                           <Button
-                            variant="default"
+                            variant="outline"
                             size="sm"
                             data-testid={`lead-open-detail-${lead.id}`}
                             onClick={() => openLeadDetail(lead)}
                           >
-                            Detail
+                            <span>Detail</span>
+                            <ChevronRightIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
                           </Button>
                         </div>
                       </TableCell>

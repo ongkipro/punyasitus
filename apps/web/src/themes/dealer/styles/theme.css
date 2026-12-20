@@ -128,3 +128,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+[data-ps-platform-theme="dealer"] .ps-hero-heading { font-weight: 850; }
+[data-ps-platform-theme="dealer"] .ps-hero-media {
+  border-radius: var(--ps-radius-sm);
+  border-bottom: 4px solid var(--ps-brand-primary);
+}
+[data-ps-platform-theme="dealer"] .ps-hero-highlights { font-variant-numeric: tabular-nums; }

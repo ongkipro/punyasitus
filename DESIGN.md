@@ -13,24 +13,33 @@ References for implementation research: [WordPress Administration Screens](https
 
 ## 2. Visual Tokens
 
-### 2.1 Admin, Agency, Affiliate & Console Tokens (`base-nova`)
+### 2.1 Admin, Agency, Affiliate & Console Tokens (`volum-admin` `base-nova`, Light-Only)
 
-Shared across `/dashboard/{handle}`, `/agency`, `/affiliate` (`app.punyasitus.com`) and `console.punyasitus.com`, mapped via CSS variables in `apps/web/src/styles/admin/globals.css` (`@import "tailwindcss"; @import "tw-animate-css"; @import "shadcn/tailwind.css";`):
+Shared across `/dashboard/{handle}`, `/agency`, `/affiliate`, `/account` (`app.punyasitus.com`) and `console.punyasitus.com`, mapped via CSS variables in `apps/web/src/styles/admin/globals.css` (`@import "tailwindcss"; @import "tw-animate-css"; @import "shadcn/tailwind.css";`) and measured against `design/admin-contract.json`:
+
+- **Direction (2026-12-20, Owner-Approved Opsi B — Clean-White `volum-admin` + Visual Interactive, Light-Only):** Stock `volum-admin` Inset App Shell (`#fafafa` sidebar/canvas framing a crisp `#ffffff` `rounded-xl` `SidebarInset` workspace panel with `1px` `#e4e4e7` border), near-black `#18181b` primary actions and focus rings so status colors and data signals stand out with zero chrome collision. Brand green `#176b51` appears exclusively on the `PS` brand mark (`data-brand-logo`) and positive semantic status indicators.
+- **Visual Interactive Polish (Linear / Vercel / Monday.com discipline):** Fast `150ms` motion-safe hover/active/focus feedback, crisp border sharpening on interactive cards and rows (`hover:border-zinc-300`), tactile active press, clear distinction between hover (`#f4f4f5/70`) and active (`#f0f0f2` + semibold ink), `⌘K` command palette with keyboard shortcut hints, collapsible sidebar sub-trees, copy-to-clipboard confirmation morphs, and high-contrast Monday-grade semantic status pills (dot + Indonesian label + tinted chip >= 4.5:1 contrast: emerald `Aktif/Terbit/Lunas`, sky `Baru/Proses`, amber `Uji Coba/Tenggang/Draf`, orange `Perlu Tindakan`, red `#b42318` `Terkunci/Gagal/Bahaya`, violet `Agensi/Afiliasi/Pro`, zinc `Arsip/Nonaktif`).
+- **Light-only baseline:** No dark mode toggle (`ThemeSwitch` removed to eliminate multi-surface drift, matching `tokophi`, `geraiexpress-cfv2`, and `99ribu-cf`).
 
 | Token | Value / use |
 |---|---|
-| `background` / `foreground` | `#f8faf9` / `#182522` |
-| `card` / `muted` | `#ffffff` / `#eef3f0` |
-| `muted-foreground` | `#52635c`; secondary text, never placeholder-only labels |
-| `border` / `input` | `#d9e2dd`; structural `1px` dividers, never a focus indicator |
-| `primary` / `primary-foreground` | `#176b51` / `#ffffff` |
-| `destructive` | `#b42318`; action text plus explicit consequence |
-| `warning` | `#854d0e` on `#fef3c7`; always paired with text/icon |
-| `ring` (focus) | `#176b51`, `2px` outline with `2px` offset |
-| `radius` | `base-nova` crisp scale (`4px` badges, `6px` controls, `8px` overlays/dialogs) |
-| `spacing` | `4px` base; `8/12/16/24/32px` rhythm; measured against `punyasitus-docs/docs/archive/cmspro/admin-contract.json` (`volum-default` geometry) |
+| `background` / `foreground` | `#fafafa` (`oklch(0.985 0 0)`) / `#18181b` (`oklch(0.145 0 0)`) |
+| `card` / `popover` | `#ffffff` (`oklch(1 0 0)`); inset workspace panel & flat bordered cards |
+| `muted` / `secondary` | `#f4f4f5` (`oklch(0.97 0 0)`) |
+| `muted-foreground` | `#52525b` (`oklch(0.45 0 0)`); secondary text (>= 7:1 on white), never placeholder-only labels |
+| `border` / `input` | `#e4e4e7` hairline dividers / `#a1a1aa` (`>= 3:1` WCAG 1.4.11) form control borders |
+| `primary` / `primary-foreground` | `#18181b` (`oklch(0.205 0 0)`) / `#fafafa`; max 1 filled primary per task context |
+| `brand` | `#176b51` (brand mark `data-brand-logo` & positive status only) |
+| `destructive` | `#b42318`; action text plus explicit consequence & icon |
+| `warning` | `#92400e` on `#fef3c7` (border `#fde68a`); always paired with text/icon |
+| `info` | `#0369a1` on `#e0f2fe` (border `#bae6fd`) |
+| `success` | `#176b51` on `#ecfdf5` (border `#a7f3d0`) |
+| `violet` | `#6d28d9` on `#f5f3ff` (border `#ddd6fe`) |
+| `ring` (focus) | `#18181b`, `2px` outline with `2px` offset |
+| `radius` | `base-nova` crisp scale (`4px` badges, `6px` controls, `8px` cards/inputs, `10px–12px` inset panel & overlays) |
+| `spacing` | `4px` base; `8/12/16/24/32px` rhythm; measured against `design/admin-contract.json` (`volum-default` geometry) |
 
-Admin typography: self-hosted **Plus Jakarta Sans** (`400`, `500`, `600`); body `14px`, mobile form inputs `>= 16px` (prevents iOS zoom), page title `24px`, section heading `18px`, metadata `12px`. Mandatory `font-variant-numeric: tabular-nums` on IDR amounts, quotas, counts and timestamps. Light mode is the v1 baseline; tenant brand colours never recolour admin status or permission indicators.
+Admin typography: self-hosted **Plus Jakarta Sans** (`400`, `500`, `600`, `700`); body `14px`, mobile form inputs `>= 16px` (prevents iOS zoom), page title `24px`, section heading `16px`, metadata/badge floor `12px` (never `< 12px`). Mandatory `font-variant-numeric: tabular-nums` on IDR amounts, quotas, counts and timestamps. Light mode only; tenant brand colours never recolour admin status or permission indicators.
 
 ### 2.2 Public Site Brand-Colour Contrast & Typography Rules
 

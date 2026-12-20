@@ -65,7 +65,7 @@
 
 [data-ps-platform-theme="sales"] .ps-hero-heading {
   font-weight: 800;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.12;
 }
 
@@ -149,3 +149,8 @@
     scroll-behavior: auto !important;
   }
 }
+
+[data-ps-platform-theme="sales"] .ps-hero-media {
+  border-radius: var(--ps-radius-lg) 4rem var(--ps-radius-lg) var(--ps-radius-lg);
+}
+[data-ps-platform-theme="sales"] .ps-hero .ps-btn { border-radius: 999px; }

@@ -8,6 +8,7 @@ import {
   getQuickActions,
   getSecondaryDrawerLinks,
   getSidebarNavItems,
+  resolveSidebarSelection,
 } from "../../apps/web/src/components/admin/navigation.ts";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -135,6 +136,31 @@ describe("TASK-032: shadcn/ui Base UI lock & DEC-036 boundary guards", () => {
     }
   });
 
+  it("selects the deepest submenu and its parent without matching partial segments", () => {
+    const basePath = "/dashboard/alpha-studio";
+    const items = getSidebarNavItems("dashboard", { basePath });
+    const select = (path: string) => resolveSidebarSelection(items, basePath + path, "pages");
+    expect(select("/appearance/themes/custom/")).toMatchObject({
+      parentId: "theme", child: { id: "theme-custom" },
+    });
+    expect(select("/forms/new")).toMatchObject({ parentId: "leads", child: { id: "forms" } });
+    expect(select("/forms-old")).toEqual({ parentId: "pages", child: undefined });
+  });
+
+  it("keeps account links out of the tenant namespace and hides billing without a payer grant", () => {
+    const basePath = "/account";
+    const account = getSidebarNavItems("dashboard", { basePath });
+    expect(account.map((item) => item.href)).toEqual([
+      "/account", "/account/security", "/account/connected-apps", "/account#situs", "/auth/onboarding",
+    ]);
+    expect(getMobileBottomTabs("dashboard", { basePath }).map((tab) => tab.href)).toEqual(account.map((item) => item.href));
+    expect(getSecondaryDrawerLinks("dashboard", basePath)).toEqual([]);
+    const site = "/dashboard/alpha-studio";
+    expect(getSecondaryDrawerLinks("dashboard", site).some((item) => item.id === "billing")).toBe(false);
+    expect(getSidebarNavItems("dashboard", { basePath: site }).flatMap((item) => item.children ?? [])
+      .some((item) => item.id === "billing")).toBe(false);
+  });
+
   it("maps dashboard, agency, and console navigation items to real routes rather than hash placeholders", () => {
     const dashboardDesktop = getSidebarNavItems("dashboard", { basePath: "/dashboard/alpha-studio" });
     expect(dashboardDesktop.map((i) => i.href)).toEqual([
@@ -157,7 +183,7 @@ describe("TASK-032: shadcn/ui Base UI lock & DEC-036 boundary guards", () => {
       "/dashboard/alpha-studio/appearance",
     ]);
 
-    const dashboardSecondary = getSecondaryDrawerLinks("dashboard", "/dashboard/alpha-studio");
+    const dashboardSecondary = getSecondaryDrawerLinks("dashboard", "/dashboard/alpha-studio", "/dashboard/alpha-studio/billing");
     expect(dashboardSecondary.every((i) => !i.href.includes("#"))).toBe(true);
     expect(dashboardSecondary.map((i) => i.href)).toContain("/dashboard/alpha-studio/seo");
     expect(dashboardSecondary.map((i) => i.href)).toContain("/dashboard/alpha-studio/billing");

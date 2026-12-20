@@ -34,6 +34,7 @@ const {
   lifecycleReason,
   agencyClientContext,
   publicSiteHref,
+  hideMobileBottomNav,
   userDisplayName: explicitUserDisplayName,
   userEmail: explicitUserEmail,
   userRoleLabel,
@@ -157,22 +158,6 @@ const isSetupStaffSession =
       />
     )}
     <title>{showDevMaintenancePreview ? "Situs dalam perbaikan" : `${title} — PunyaSitus`}</title>
-    {!showDevMaintenancePreview && (
-      <script is:inline>
-        (() => {
-          try {
-            const t = localStorage.getItem("ps-admin-theme");
-            const dark =
-              t === "dark" ||
-              (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-            document.documentElement.classList.toggle("dark", dark);
-            document.documentElement.style.colorScheme = dark ? "dark" : "light";
-          } catch {
-            // Ignore storage restrictions
-          }
-        })();
-      </script>
-    )}
   </head>
   <body class={showDevMaintenancePreview ? "m-0 p-0" : undefined}>
     {showDevMaintenancePreview ? (
@@ -192,7 +177,11 @@ const isSetupStaffSession =
         surface={surface}
         workspaceName={workspaceName}
         workspaceSubtitle={workspaceSubtitle}
+        pageTitle={title}
         activeNavId={activeNavId}
+        billingHref={surface === "dashboard" && resolvedServiceAccess?.isPayer
+          ? resolvedServiceAccess.billingHref
+          : undefined}
         basePath={basePath}
         offeringLabel={offeringLabel}
         unreadLeadsCount={unreadLeadsCount}
@@ -201,6 +190,7 @@ const isSetupStaffSession =
         lifecycleReason={lifecycleReason}
         agencyClientContext={agencyClientContext}
         publicSiteHref={publicSiteHref}
+        hideMobileBottomNav={hideMobileBottomNav}
         userDisplayName={resolvedUserDisplayName}
         userEmail={resolvedUserEmail}
         userRoleLabel={userRoleLabel}

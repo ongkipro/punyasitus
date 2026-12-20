@@ -1,0 +1,34 @@
+---
+import "./styles/theme.css";
+import type { TenantShellData } from "../../core/public-data.ts";
+
+export interface Props {
+  readonly shell: TenantShellData;
+  readonly routeKind: string;
+  readonly isFocused: boolean;
+}
+
+const { shell, routeKind, isFocused } = Astro.props;
+---
+
+<div
+  class="rs-theme-root"
+  data-ps-platform-theme="resto"
+  data-ps-style-variant={shell.themeStyle.variants.styleVariant}
+  data-ps-route-kind={routeKind}
+  data-testid="platform-theme-resto"
+>
+  {!isFocused && (
+    <div class="rs-hospitality-bar" data-testid="resto-hospitality-bar">
+      <div class="ps-container rs-hospitality-inner">
+        <span class="rs-hospitality-name">{shell.business.name}</span>
+        <p class="rs-hospitality-hours">
+          {shell.business.weekdayHours ?? "Jam buka sesuai cabang"}
+          {shell.business.city ? ` · ${shell.business.city}` : ""}
+        </p>
+      </div>
+    </div>
+  )}
+
+  <slot />
+</div>

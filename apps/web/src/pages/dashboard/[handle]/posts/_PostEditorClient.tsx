@@ -36,6 +36,7 @@ import {
   slugifyClient,
   StaleWriteRecoveryBanner,
   useDirtyNavigationGuard,
+  useDraftAutosave,
 } from "@/components/admin/editor";
 import type { CmsAdminPermissions } from "@/components/admin/editor/cms-server-context";
 import { MediaPickerSheet, type MediaLibraryItemDto } from "@/components/admin/media";
@@ -162,14 +163,21 @@ export function PostEditorClient({
 
   useDirtyNavigationGuard(isDirty, bypassDirtyGuardRef);
 
-  const readOnly = !permissions.canWriteContent || status === "trashed";
+  const readOnly = permissions.isLocked || !permissions.canWriteContent || status === "trashed";
   const slugChangedWhilePublished =
     status === "published" && originalPublishedSlug !== "" && slug.trim() !== originalPublishedSlug;
 
+  const { noteEdit, edits } = useDraftAutosave(
+    isDirty && !readOnly && !submitting && !conflictMessage && !seoDirty &&
+      !banner && Boolean(title.trim()) && status === "draft",
+    saveDraft,
+  );
+
   const markDirty = useCallback(() => {
+    noteEdit();
     setIsDirty(true);
     setBanner(null);
-  }, []);
+  }, [noteEdit]);
 
   function toggleCategory(catId: number) {
     if (readOnly) return;
@@ -233,6 +241,7 @@ export function PostEditorClient({
   }): Promise<PostEditorInitialData | null> {
     if (readOnly || (!options?.keepSubmitting && submitting)) return null;
     if (!validateLocally()) return null;
+    const savingEdit = edits.current;
 
     setSubmitting(true);
     setConflictMessage(null);
@@ -280,6 +289,8 @@ export function PostEditorClient({
         );
       }
 
+      // The content write has committed even if a separate SEO write fails.
+      setVersion(saved.version);
       let nextVersion = saved.version;
       if (seoAutopilotEnabled && seoDirty && saved.id !== null) {
         const seoRes = await cmsFetchJson<{ readonly seo: { readonly version: number } }>(
@@ -290,11 +301,12 @@ export function PostEditorClient({
           },
         );
         nextVersion = seoRes.seo.version;
-        setSeoDirty(false);
+        if (edits.current === savingEdit) setSeoDirty(false);
       }
 
       setVersion(nextVersion);
       setStatus(saved.status);
+      if (edits.current !== savingEdit) return null;
       setSlug(saved.slug);
       setHasUnpublishedChanges(saved.hasUnpublishedChanges);
       setIsDirty(false);
@@ -336,7 +348,7 @@ export function PostEditorClient({
   }
 
   async function handlePublishOrUnpublish(action: "publish" | "unpublish") {
-    if (!permissions.canPublishContent || submitting || status === "trashed") return;
+    if (permissions.isLocked || !permissions.canPublishContent || submitting || conflictMessage || status === "trashed") return;
     setSubmitting(true);
     setConflictMessage(null);
     setBanner(null);
@@ -473,12 +485,12 @@ export function PostEditorClient({
         e.preventDefault();
         void saveDraft();
       }}
-      className="space-y-6 pb-16"
+      className="space-y-6 pb-16 xl:[&_:focus]:scroll-mt-48"
       data-testid="post-editor-screen"
       data-dirty={isDirty ? "true" : "false"}
       data-version={String(version)}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div data-editor-actions="" className="flex flex-col gap-3 bg-card sm:flex-row sm:items-center sm:justify-between xl:sticky xl:top-14 xl:z-20 xl:border-b xl:py-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -492,7 +504,7 @@ export function PostEditorClient({
             </Button>
             <ContentStatusBadge status={status} hasUnpublishedChanges={hasUnpublishedChanges} />
             <Badge variant="outline" className="tabular-nums" data-testid="post-version-badge">
-              v{version}
+              {version === 0 ? "Baru" : `v${version}`}
             </Badge>
             {isDirty && (
               <Badge variant="warning" data-testid="dirty-indicator">
@@ -505,8 +517,24 @@ export function PostEditorClient({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {previewHref && (
+        <div className="flex flex-wrap items-center gap-2 xl:max-w-[65%] xl:shrink-0">
+          {isDirty && !readOnly ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting || Boolean(conflictMessage)}
+              onClick={async () => {
+                const saved = await saveDraft();
+                if (!saved?.id) return;
+                bypassDirtyGuardRef.current = true;
+                window.location.assign(`${basePath}/preview?kind=post&id=${saved.id}&version=${saved.version}`);
+              }}
+              data-testid="post-save-preview-btn"
+            >
+              <EyeIcon className="size-4" aria-hidden="true" />
+              Simpan &amp; Pratinjau
+            </Button>
+          ) : previewHref && (
             <Button
               variant="outline"
               className="min-h-11 md:min-h-9"
@@ -532,7 +560,7 @@ export function PostEditorClient({
                 <Button
                   type="button"
                   variant="secondary"
-                  disabled={!permissions.canPublishContent || submitting}
+                  disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting}
                   onClick={() => void handlePublishOrUnpublish("publish")}
                   className="min-h-11 md:min-h-9"
                   data-testid="post-republish-btn"
@@ -544,7 +572,7 @@ export function PostEditorClient({
               <Button
                 type="button"
                 variant="outline"
-                disabled={!permissions.canPublishContent || submitting}
+                disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting}
                 onClick={() => void handlePublishOrUnpublish("unpublish")}
                 className="min-h-11 md:min-h-9"
                 data-testid="post-unpublish-btn"
@@ -556,7 +584,7 @@ export function PostEditorClient({
             <Button
               type="button"
               variant="secondary"
-              disabled={!permissions.canPublishContent || submitting || status === "trashed"}
+              disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting || status === "trashed"}
               onClick={() => void handlePublishOrUnpublish("publish")}
               className="min-h-11 md:min-h-9"
               data-testid="post-publish-btn"
@@ -585,9 +613,9 @@ export function PostEditorClient({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,32%)]">
         {/* Main Editorial Column */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardContent className="space-y-4 pt-6">
               <div className="space-y-1.5">
@@ -650,7 +678,7 @@ export function PostEditorClient({
 
               <div className="space-y-1.5">
                 <label htmlFor="post-excerpt" className="block text-sm font-medium text-foreground">
-                  Ringkasan (Excerpt)
+                  Ringkasan
                 </label>
                 <textarea
                   id="post-excerpt"
@@ -694,7 +722,7 @@ export function PostEditorClient({
         </div>
 
         {/* Inspector Sidebar */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Gambar Utama</CardTitle>
@@ -746,10 +774,10 @@ export function PostEditorClient({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <UserIcon className="size-4 text-primary" aria-hidden="true" />
-                Profil Penulis (Byline)
+                Profil Penulis
               </CardTitle>
               <CardDescription>
-                Ditampilkan sebagai byline artikel dan <code>Article.author</code> JSON-LD.
+                Nama penulis akan tampil di artikel.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -849,7 +877,7 @@ export function PostEditorClient({
                       </span>
                     </p>
                   )}
-                  <p className="text-[11px]">
+                  <p className="text-xs">
                     Simpan draf tidak mengubah tanggal pembaruan publik atau sitemap sampai
                     perubahan substansial diterbitkan ulang.
                   </p>
@@ -879,7 +907,7 @@ export function PostEditorClient({
                   <div className="flex items-center justify-between font-medium text-foreground">
                     <span className="inline-flex items-center gap-1.5">
                       <ListIcon className="size-3.5 text-primary" aria-hidden="true" />
-                      Pratinjau Daftar Isi (Zero-JS)
+                      Pratinjau Daftar Isi
                     </span>
                     <span className="text-muted-foreground tabular-nums">
                       {liveTocOutline.length} judul
@@ -890,14 +918,14 @@ export function PostEditorClient({
                       {liveTocOutline.map((entry) => (
                         <li
                           key={entry.id}
-                          className={entry.level === 3 ? "pl-3 text-[11px]" : "font-medium text-foreground"}
+                          className={entry.level === 3 ? "pl-3 text-xs" : "font-medium text-foreground"}
                         >
                           #{entry.id} — {entry.text}
                         </li>
                       ))}
                     </ol>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Tambahkan subjudul H2 atau H3 pada isi artikel agar Daftar Isi muncul.
                     </p>
                   )}

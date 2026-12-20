@@ -279,7 +279,7 @@ export function ConnectedAppsManager({
                     <p className="text-xs text-muted-foreground break-all">{grant.clientId}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {grant.scopes.map((scope) => (
-                        <Badge key={scope} variant="outline" className="text-[11px]">
+                        <Badge key={scope} variant="outline" className="text-xs">
                           {SCOPE_LABELS[scope] ?? scope}
                         </Badge>
                       ))}

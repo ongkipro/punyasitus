@@ -319,6 +319,10 @@ async function run() {
     // -------------------------------------------------------------------------
     // 1. Direct HTTP checks: demo mutations 403 DEMO_READ_ONLY, www -> 308 apex
     // -------------------------------------------------------------------------
+    const apex = await httpRequest(port, "/?utm_source=local", { headers: { Host: "punyasitus.com" } });
+    assert(apex.status === 200 && apex.body.includes('data-testid="marketing-hero"'),
+      `Marketing apex must render the homepage, got ${apex.status}`);
+    assert(apex.body.includes('rel="canonical" href="https://punyasitus.com/"'), "Marketing canonical must point to apex");
     const wwwRes = await httpRequest(port, "/marketing/harga?plan=yearly", {
       headers: { Host: "www.punyasitus.com" },
     });

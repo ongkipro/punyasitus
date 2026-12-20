@@ -40,6 +40,7 @@ import {
   slugifyClient,
   StaleWriteRecoveryBanner,
   useDirtyNavigationGuard,
+  useDraftAutosave,
 } from "@/components/admin/editor";
 import type { CmsAdminPermissions } from "@/components/admin/editor/cms-server-context";
 import { MediaPickerSheet, type MediaLibraryItemDto } from "@/components/admin/media";
@@ -189,12 +190,19 @@ export function OfferingEditorClient({
 
   useDirtyNavigationGuard(isDirty, bypassDirtyGuardRef);
 
-  const readOnly = !permissions.canWriteContent || status === "trashed";
+  const readOnly = permissions.isLocked || !permissions.canWriteContent || status === "trashed";
+
+  const { noteEdit, edits } = useDraftAutosave(
+    isDirty && !readOnly && !submitting && !conflictMessage && !seoDirty &&
+      !banner && Boolean(title.trim()) && status === "draft",
+    saveDraft,
+  );
 
   const markDirty = useCallback(() => {
+    noteEdit();
     setIsDirty(true);
     setBanner(null);
-  }, []);
+  }, [noteEdit]);
 
   function setAttr(key: string, val: unknown) {
     setAttrs((prev) => {
@@ -321,6 +329,7 @@ export function OfferingEditorClient({
   }): Promise<{ readonly id: number; readonly version: number; readonly status: "draft" | "published" | "trashed"; readonly slug: string } | null> {
     if (readOnly || (!options?.keepSubmitting && submitting)) return null;
     if (!validateLocally()) return null;
+    const savingEdit = edits.current;
 
     setSubmitting(true);
     setConflictMessage(null);
@@ -389,6 +398,8 @@ export function OfferingEditorClient({
         );
       }
 
+      // The content write has committed even if a separate SEO write fails.
+      setVersion(saved.version);
       let nextVersion = saved.version;
       if (seoAutopilotEnabled && seoDirty) {
         const seoRes = await cmsFetchJson<{ readonly seo: { readonly version: number } }>(
@@ -399,11 +410,12 @@ export function OfferingEditorClient({
           },
         );
         nextVersion = seoRes.seo.version;
-        setSeoDirty(false);
+        if (edits.current === savingEdit) setSeoDirty(false);
       }
 
       setVersion(nextVersion);
       setStatus(saved.status);
+      if (edits.current !== savingEdit) return null;
       setSlug(saved.slug);
       setIsDirty(false);
       setBanner({
@@ -440,7 +452,7 @@ export function OfferingEditorClient({
   }
 
   async function handlePublishOrUnpublish(action: "publish" | "unpublish") {
-    if (!permissions.canPublishContent || submitting || status === "trashed") return;
+    if (permissions.isLocked || !permissions.canPublishContent || submitting || conflictMessage || status === "trashed") return;
     setSubmitting(true);
     setConflictMessage(null);
     setBanner(null);
@@ -595,12 +607,12 @@ export function OfferingEditorClient({
         e.preventDefault();
         void saveDraft();
       }}
-      className="space-y-6 pb-16"
+      className="space-y-6 pb-16 xl:[&_:focus]:scroll-mt-48"
       data-testid="offering-editor-screen"
       data-dirty={isDirty ? "true" : "false"}
       data-version={String(version)}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div data-editor-actions="" className="flex flex-col gap-3 bg-card sm:flex-row sm:items-center sm:justify-between xl:sticky xl:top-14 xl:z-20 xl:border-b xl:py-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -614,7 +626,7 @@ export function OfferingEditorClient({
             </Button>
             <ContentStatusBadge status={status} />
             <Badge variant="outline" className="tabular-nums" data-testid="offering-version-badge">
-              v{version}
+              {version === 0 ? "Baru" : `v${version}`}
             </Badge>
             {isDirty && (
               <Badge variant="warning" data-testid="dirty-indicator">
@@ -627,8 +639,24 @@ export function OfferingEditorClient({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {previewHref && (
+        <div className="flex flex-wrap items-center gap-2 xl:max-w-[65%] xl:shrink-0">
+          {isDirty && !readOnly ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting || Boolean(conflictMessage)}
+              onClick={async () => {
+                const saved = await saveDraft();
+                if (!saved?.id) return;
+                bypassDirtyGuardRef.current = true;
+                window.location.assign(`${basePath}/preview?kind=offering&id=${saved.id}&version=${saved.version}`);
+              }}
+              data-testid="offering-save-preview-btn"
+            >
+              <EyeIcon className="size-4" aria-hidden="true" />
+              Simpan &amp; Pratinjau
+            </Button>
+          ) : previewHref && (
             <Button
               variant="outline"
               className="min-h-11 md:min-h-9"
@@ -649,21 +677,34 @@ export function OfferingEditorClient({
             {submitting ? "Menyimpan..." : "Simpan Draf"}
           </Button>
           {status === "published" ? (
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!permissions.canPublishContent || submitting}
-              onClick={() => void handlePublishOrUnpublish("unpublish")}
-              className="min-h-11 md:min-h-9"
-              data-testid="offering-unpublish-btn"
-            >
-              Batalkan Terbit
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting}
+                onClick={() => void handlePublishOrUnpublish("publish")}
+                className="min-h-11 md:min-h-9"
+                data-testid="offering-republish-btn"
+              >
+                <GlobeIcon className="size-4" aria-hidden="true" />
+                Terbitkan Perubahan
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting}
+                onClick={() => void handlePublishOrUnpublish("unpublish")}
+                className="min-h-11 md:min-h-9"
+                data-testid="offering-unpublish-btn"
+              >
+                Batalkan Terbit
+              </Button>
+            </>
           ) : (
             <Button
               type="button"
               variant="secondary"
-              disabled={!permissions.canPublishContent || submitting || status === "trashed"}
+              disabled={permissions.isLocked || Boolean(conflictMessage) || !permissions.canPublishContent || submitting || status === "trashed"}
               onClick={() => void handlePublishOrUnpublish("publish")}
               className="min-h-11 md:min-h-9"
               data-testid="offering-publish-btn"
@@ -692,514 +733,517 @@ export function OfferingEditorClient({
         </Alert>
       )}
 
-      {/* Basic Info & Rich Description */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Informasi Utama Penawaran</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="space-y-1.5">
-              <label htmlFor="offering-type" className="block text-sm font-medium text-foreground">
-                Tipe Penawaran
-              </label>
-              <select
-                id="offering-type"
-                value={offeringType}
-                disabled={readOnly || offeringId !== null}
-                onChange={(e) => {
-                  setOfferingType(e.target.value as CatalogOfferingType);
-                  setAttrs({});
-                  markDirty();
-                }}
-                className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground disabled:opacity-60 md:min-h-9 md:text-sm"
-                data-testid="offering-type-select"
-              >
-                <option value="service">Layanan (/layanan)</option>
-                <option value="product">Produk (/produk)</option>
-                <option value="tour">Paket Tur (/tour)</option>
-                <option value="vehicle">Kendaraan (/kendaraan)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="offering-title" className="block text-sm font-medium text-foreground">
-                Nama Penawaran <span className="text-destructive">*</span>
-              </label>
-              <Input
-                id="offering-title"
-                value={title}
-                disabled={readOnly}
-                aria-invalid={Boolean(fieldErrors.title)}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setTitle(next);
-                  if (!slugTouched && offeringId === null) {
-                    setSlug(slugifyClient(next));
-                  }
-                  markDirty();
-                }}
-                placeholder="Contoh: Paket Audit SEO Lokal"
-                className="min-h-11 text-base md:min-h-9 md:text-sm"
-                data-testid="offering-title-input"
-              />
-              <InlineFieldError message={fieldErrors.title} />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="offering-slug" className="block text-sm font-medium text-foreground">
-                Slug URL
-              </label>
-              <Input
-                id="offering-slug"
-                value={slug}
-                disabled={readOnly}
-                aria-invalid={Boolean(fieldErrors.slug)}
-                onChange={(e) => {
-                  setSlugTouched(true);
-                  setSlug(e.target.value);
-                  markDirty();
-                }}
-                placeholder="paket-audit-seo-lokal"
-                className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
-                data-testid="offering-slug-input"
-              />
-              <InlineFieldError message={fieldErrors.slug} />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="offering-summary" className="block text-sm font-medium text-foreground">
-              Ringkasan Singkat
-            </label>
-            <textarea
-              id="offering-summary"
-              rows={2}
-              maxLength={500}
-              value={summary}
-              disabled={readOnly}
-              onChange={(e) => {
-                setSummary(e.target.value);
-                markDirty();
-              }}
-              placeholder="Ringkasan nilai utama penawaran untuk kartu katalog."
-              className="w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground md:text-sm"
-              data-testid="offering-summary-input"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <span className="block text-sm font-medium text-foreground">Deskripsi Lengkap</span>
-            <RestrictedRichTextEditor
-              id="offering-desc-editor"
-              label="Deskripsi penawaran"
-              value={description}
-              readOnly={readOnly}
-              onChange={(next) => {
-                setDescription(next);
-                markDirty();
-              }}
-              onRequestMediaPicker={(onPick) =>
-                setMediaPickerMode({
-                  kind: "inline",
-                  onPick: (item) => onPick(item),
-                })
-              }
-              testId="offering-richtext-editor"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Honest IDR Pricing & CTA */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Harga Rupiah (IDR) Transparan</CardTitle>
-            <CardDescription>
-              Pilih mode harga jujur tanpa angka buatan untuk mode Hubungi Kami.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <label htmlFor="offering-price-mode" className="block text-sm font-medium text-foreground">
-                Mode Harga
-              </label>
-              <select
-                id="offering-price-mode"
-                value={priceMode}
-                disabled={readOnly}
-                onChange={(e) => {
-                  setPriceMode(e.target.value as CatalogPriceMode);
-                  markDirty();
-                }}
-                className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:min-h-9 md:text-sm"
-                data-testid="offering-price-mode"
-              >
-                <option value="fixed">Harga tetap (Fixed)</option>
-                <option value="from">Mulai dari (From)</option>
-                <option value="range">Rentang harga (Range)</option>
-                <option value="on_request">Hubungi kami (On Request)</option>
-              </select>
-            </div>
-
-            {priceMode !== "on_request" && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,32%)]">
+        <div className="min-w-0 space-y-6">
+          {/* Basic Info & Rich Description */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Informasi Utama Penawaran</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-2">
                 <div className="space-y-1.5">
-                  <label htmlFor="offering-price" className="block text-sm font-medium text-foreground">
-                    {priceMode === "range" ? "Harga Minimum (Rp)" : "Harga (Rp)"}
+                  <label htmlFor="offering-type" className="block text-sm font-medium text-foreground">
+                    Tipe Penawaran
                   </label>
-                  <Input
-                    id="offering-price"
-                    inputMode="numeric"
-                    value={priceStr}
-                    disabled={readOnly}
-                    aria-invalid={Boolean(fieldErrors.price)}
+                  <select
+                    id="offering-type"
+                    value={offeringType}
+                    disabled={readOnly || offeringId !== null}
                     onChange={(e) => {
-                      setPriceStr(e.target.value);
+                      setOfferingType(e.target.value as CatalogOfferingType);
+                      setAttrs({});
                       markDirty();
                     }}
-                    placeholder="1500000"
-                    className="min-h-11 tabular-nums text-base md:min-h-9 md:text-sm"
-                    data-testid="offering-price-input"
-                  />
-                  <InlineFieldError message={fieldErrors.price} />
+                    className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground disabled:opacity-60 md:min-h-9 md:text-sm"
+                    data-testid="offering-type-select"
+                  >
+                    <option value="service">Layanan (/layanan)</option>
+                    <option value="product">Produk (/produk)</option>
+                    <option value="tour">Paket Tur (/tour)</option>
+                    <option value="vehicle">Kendaraan (/kendaraan)</option>
+                  </select>
                 </div>
 
-                {priceMode === "range" && (
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="offering-price-max"
-                      className="block text-sm font-medium text-foreground"
-                    >
-                      Harga Maksimum (Rp)
-                    </label>
-                    <Input
-                      id="offering-price-max"
-                      inputMode="numeric"
-                      value={priceMaxStr}
-                      disabled={readOnly}
-                      aria-invalid={Boolean(fieldErrors.priceMax)}
-                      onChange={(e) => {
-                        setPriceMaxStr(e.target.value);
+                <div className="space-y-1.5">
+                  <label htmlFor="offering-title" className="block text-sm font-medium text-foreground">
+                    Nama Penawaran <span className="text-destructive">*</span>
+                  </label>
+                  <Input
+                    id="offering-title"
+                    value={title}
+                    disabled={readOnly}
+                    aria-invalid={Boolean(fieldErrors.title)}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setTitle(next);
+                      if (!slugTouched && offeringId === null) {
+                        setSlug(slugifyClient(next));
+                      }
+                      markDirty();
+                    }}
+                    placeholder="Contoh: Paket Audit SEO Lokal"
+                    className="min-h-11 text-base md:min-h-9 md:text-sm"
+                    data-testid="offering-title-input"
+                  />
+                  <InlineFieldError message={fieldErrors.title} />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="offering-slug" className="block text-sm font-medium text-foreground">
+                    Slug URL
+                  </label>
+                  <Input
+                    id="offering-slug"
+                    value={slug}
+                    disabled={readOnly}
+                    aria-invalid={Boolean(fieldErrors.slug)}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setSlug(e.target.value);
+                      markDirty();
+                    }}
+                    placeholder="paket-audit-seo-lokal"
+                    className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
+                    data-testid="offering-slug-input"
+                  />
+                  <InlineFieldError message={fieldErrors.slug} />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="offering-summary" className="block text-sm font-medium text-foreground">
+                  Ringkasan Singkat
+                </label>
+                <textarea
+                  id="offering-summary"
+                  rows={2}
+                  maxLength={500}
+                  value={summary}
+                  disabled={readOnly}
+                  onChange={(e) => {
+                    setSummary(e.target.value);
+                    markDirty();
+                  }}
+                  placeholder="Ringkasan nilai utama penawaran untuk kartu katalog."
+                  className="w-full rounded-md border border-input bg-card px-3 py-2 text-base text-foreground md:text-sm"
+                  data-testid="offering-summary-input"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-sm font-medium text-foreground">Deskripsi Lengkap</span>
+                <RestrictedRichTextEditor
+                  id="offering-desc-editor"
+                  label="Deskripsi penawaran"
+                  value={description}
+                  readOnly={readOnly}
+                  onChange={(next) => {
+                    setDescription(next);
+                    markDirty();
+                  }}
+                  onRequestMediaPicker={(onPick) =>
+                    setMediaPickerMode({
+                      kind: "inline",
+                      onPick: (item) => onPick(item),
+                    })
+                  }
+                  testId="offering-richtext-editor"
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Media: Cover & 12-photo Gallery */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Foto Sampul &amp; Galeri ({galleryMediaIds.length}/12)</CardTitle>
+              <CardDescription>
+                Pilih foto utama dan hingga 12 foto galeri dengan pengurutan tombol Naik/Turun.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
+                  <ImageIcon className="size-4 text-primary" aria-hidden="true" />
+                  <span>
+                    Sampul:{" "}
+                    <strong className="tabular-nums">
+                      {coverMediaId !== null ? `Media #${coverMediaId}` : "Belum dipilih"}
+                    </strong>
+                  </span>
+                  {coverMediaId !== null && !readOnly && (
+                    <Button
+                      type="button"
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label="Hapus foto sampul"
+                      onClick={() => {
+                        setCoverMediaId(null);
                         markDirty();
                       }}
-                      placeholder="3500000"
-                      className="min-h-11 tabular-nums text-base md:min-h-9 md:text-sm"
-                      data-testid="offering-price-max-input"
-                    />
-                    <InlineFieldError message={fieldErrors.priceMax} />
-                  </div>
-                )}
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="offering-original-amount"
-                    className="block text-sm font-medium text-foreground"
-                  >
-                    Harga Coret / Sebelum Diskon (opsional)
-                  </label>
-                  <Input
-                    id="offering-original-amount"
-                    inputMode="numeric"
-                    value={originalAmountStr}
-                    disabled={readOnly}
-                    aria-invalid={Boolean(fieldErrors.originalAmount)}
-                    onChange={(e) => {
-                      setOriginalAmountStr(e.target.value);
-                      markDirty();
-                    }}
-                    placeholder="2000000"
-                    className="min-h-11 tabular-nums text-base md:min-h-9 md:text-sm"
-                  />
-                  <InlineFieldError message={fieldErrors.originalAmount} />
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label htmlFor="offering-badge" className="block text-sm font-medium text-foreground">
-                  Label Sorotan / Badge (maks 40 karakter)
-                </label>
-                <Input
-                  id="offering-badge"
-                  maxLength={40}
-                  value={badge}
-                  disabled={readOnly}
-                  onChange={(e) => {
-                    setBadge(e.target.value);
-                    markDirty();
-                  }}
-                  placeholder="Contoh: Terlaris, Promo Bulan Ini"
-                  className="min-h-11 text-base md:min-h-9 md:text-sm"
-                />
-              </div>
-
-              <label className="flex items-center gap-2.5 pt-2 text-sm font-medium text-foreground sm:pt-7">
-                <input
-                  type="checkbox"
-                  checked={negotiable}
-                  disabled={readOnly}
-                  onChange={(e) => {
-                    setNegotiable(e.target.checked);
-                    markDirty();
-                  }}
-                  className="size-4 rounded border-input accent-primary"
-                />
-                <span>Harga dapat dinegosiasikan</span>
-              </label>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Tombol Aksi (CTA) &amp; WhatsApp</CardTitle>
-            <CardDescription>
-              Arahkan calon pelanggan ke WhatsApp, formulir pesan, jadwal, atau tautan eksternal.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label htmlFor="offering-cta-mode" className="block text-sm font-medium text-foreground">
-                  Tipe CTA
-                </label>
-                <select
-                  id="offering-cta-mode"
-                  value={ctaMode}
-                  disabled={readOnly}
-                  onChange={(e) => {
-                    setCtaMode(e.target.value as CatalogCtaMode);
-                    markDirty();
-                  }}
-                  className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:min-h-9 md:text-sm"
-                  data-testid="offering-cta-mode"
-                >
-                  <option value="whatsapp">WhatsApp langsung</option>
-                  <option value="inquiry">Formulir Pesan / Inquiry</option>
-                  <option value="book">Permintaan Jadwal / Booking</option>
-                  <option value="external_link">Tautan Eksternal (Marketplace/Website)</option>
-                </select>
-                <InlineFieldError message={fieldErrors.ctaMode} />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="offering-cta-label" className="block text-sm font-medium text-foreground">
-                  Label Tombol CTA
-                </label>
-                <Input
-                  id="offering-cta-label"
-                  maxLength={80}
-                  value={ctaLabel}
-                  disabled={readOnly}
-                  onChange={(e) => {
-                    setCtaLabel(e.target.value);
-                    markDirty();
-                  }}
-                  placeholder="Contoh: Tanya via WhatsApp"
-                  className="min-h-11 text-base md:min-h-9 md:text-sm"
-                />
-              </div>
-            </div>
-
-            {ctaMode === "external_link" && (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="offering-external-url"
-                  className="block text-sm font-medium text-foreground"
-                >
-                  URL Eksternal (https://) <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  id="offering-external-url"
-                  type="url"
-                  value={externalUrl}
-                  disabled={readOnly}
-                  aria-invalid={Boolean(fieldErrors.externalUrl)}
-                  onChange={(e) => {
-                    setExternalUrl(e.target.value);
-                    markDirty();
-                  }}
-                  placeholder="https://tokopedia.com/toko-anda/produk"
-                  className="min-h-11 text-base md:min-h-9 md:text-sm"
-                />
-                <InlineFieldError message={fieldErrors.externalUrl} />
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="offering-wa-override"
-                className="block text-sm font-medium text-foreground"
-              >
-                Nomor WhatsApp Khusus Penawaran (opsional, E.164 Indonesia)
-              </label>
-              <Input
-                id="offering-wa-override"
-                value={whatsappOverride}
-                disabled={readOnly}
-                aria-invalid={Boolean(fieldErrors.whatsappOverride)}
-                onChange={(e) => {
-                  setWhatsappOverride(e.target.value);
-                  markDirty();
-                }}
-                placeholder="6281234567890"
-                className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
-                data-testid="offering-wa-override"
-              />
-              <InlineFieldError message={fieldErrors.whatsappOverride} />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="offering-wa-template"
-                className="block text-sm font-medium text-foreground"
-              >
-                Template Pesan WhatsApp (opsional)
-              </label>
-              <textarea
-                id="offering-wa-template"
-                rows={2}
-                maxLength={1000}
-                value={whatsappTemplate}
-                disabled={readOnly}
-                onChange={(e) => {
-                  setWhatsappTemplate(e.target.value);
-                  markDirty();
-                }}
-                placeholder="Halo, saya tertarik dengan {item_title} ({item_price}). Mohon info lebih lanjut."
-                className="w-full rounded-md border border-input bg-card px-3 py-2 text-base md:text-sm"
-              />
-              <InlineFieldError message={fieldErrors.whatsappTemplate} />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Media: Cover & 12-photo Gallery */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Foto Sampul &amp; Galeri ({galleryMediaIds.length}/12)</CardTitle>
-          <CardDescription>
-            Pilih foto utama dan hingga 12 foto galeri dengan pengurutan tombol Naik/Turun.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm">
-              <ImageIcon className="size-4 text-primary" aria-hidden="true" />
-              <span>
-                Sampul:{" "}
-                <strong className="tabular-nums">
-                  {coverMediaId !== null ? `Media #${coverMediaId}` : "Belum dipilih"}
-                </strong>
-              </span>
-              {coverMediaId !== null && !readOnly && (
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="Hapus foto sampul"
-                  onClick={() => {
-                    setCoverMediaId(null);
-                    markDirty();
-                  }}
-                >
-                  <XIcon className="size-3.5" aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={readOnly}
-              onClick={() => setMediaPickerMode({ kind: "cover" })}
-              className="min-h-11 md:min-h-9"
-              data-testid="offering-pick-cover"
-            >
-              Pilih Foto Sampul
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={readOnly || galleryMediaIds.length >= 12}
-              onClick={() => setMediaPickerMode({ kind: "gallery" })}
-              className="min-h-11 md:min-h-9"
-              data-testid="offering-add-gallery"
-            >
-              <PlusIcon className="size-4" aria-hidden="true" />
-              Tambah ke Galeri
-            </Button>
-          </div>
-
-          {galleryMediaIds.length > 0 && (
-            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {galleryMediaIds.map((mediaId, idx) => (
-                <li
-                  key={mediaId}
-                  className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm"
-                >
-                  <span className="tabular-nums">
-                    #{idx + 1} · Media #{mediaId}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="ghost"
-                      disabled={readOnly || idx === 0}
-                      onClick={() => moveGalleryItem(idx, -1)}
-                      aria-label={`Pindahkan foto galeri ${idx + 1} naik`}
-                    >
-                      <ArrowUpIcon className="size-3.5" aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="ghost"
-                      disabled={readOnly || idx === galleryMediaIds.length - 1}
-                      onClick={() => moveGalleryItem(idx, 1)}
-                      aria-label={`Pindahkan foto galeri ${idx + 1} turun`}
-                    >
-                      <ArrowDownIcon className="size-3.5" aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="destructive"
-                      disabled={readOnly}
-                      onClick={() => removeGalleryItem(idx)}
-                      aria-label={`Hapus foto galeri #${mediaId}`}
                     >
                       <XIcon className="size-3.5" aria-hidden="true" />
                     </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={readOnly}
+                  onClick={() => setMediaPickerMode({ kind: "cover" })}
+                  className="min-h-11 md:min-h-9"
+                  data-testid="offering-pick-cover"
+                >
+                  Pilih Foto Sampul
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={readOnly || galleryMediaIds.length >= 12}
+                  onClick={() => setMediaPickerMode({ kind: "gallery" })}
+                  className="min-h-11 md:min-h-9"
+                  data-testid="offering-add-gallery"
+                >
+                  <PlusIcon className="size-4" aria-hidden="true" />
+                  Tambah ke Galeri
+                </Button>
+              </div>
 
-          <div className="max-w-sm space-y-1.5">
-            <label htmlFor="offering-youtube" className="block text-sm font-medium text-foreground">
-              ID Video YouTube (opsional, 11 karakter)
-            </label>
-            <Input
-              id="offering-youtube"
-              maxLength={11}
-              value={youtubeVideoId}
-              disabled={readOnly}
-              onChange={(e) => {
-                setYoutubeVideoId(e.target.value);
-                markDirty();
-              }}
-              placeholder="dQw4w9WgXcQ"
-              className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
-            />
-          </div>
-        </CardContent>
-      </Card>
+              {galleryMediaIds.length > 0 && (
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {galleryMediaIds.map((mediaId, idx) => (
+                    <li
+                      key={mediaId}
+                      className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/20 px-3 py-2 text-sm"
+                    >
+                      <span className="tabular-nums">
+                        #{idx + 1} · Media #{mediaId}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          disabled={readOnly || idx === 0}
+                          onClick={() => moveGalleryItem(idx, -1)}
+                          aria-label={`Pindahkan foto galeri ${idx + 1} naik`}
+                        >
+                          <ArrowUpIcon className="size-3.5" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          disabled={readOnly || idx === galleryMediaIds.length - 1}
+                          onClick={() => moveGalleryItem(idx, 1)}
+                          aria-label={`Pindahkan foto galeri ${idx + 1} turun`}
+                        >
+                          <ArrowDownIcon className="size-3.5" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="destructive"
+                          disabled={readOnly}
+                          onClick={() => removeGalleryItem(idx)}
+                          aria-label={`Hapus foto galeri #${mediaId}`}
+                        >
+                          <XIcon className="size-3.5" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="max-w-sm space-y-1.5">
+                <label htmlFor="offering-youtube" className="block text-sm font-medium text-foreground">
+                  ID Video YouTube (opsional, 11 karakter)
+                </label>
+                <Input
+                  id="offering-youtube"
+                  maxLength={11}
+                  value={youtubeVideoId}
+                  disabled={readOnly}
+                  onChange={(e) => {
+                    setYoutubeVideoId(e.target.value);
+                    markDirty();
+                  }}
+                  placeholder="dQw4w9WgXcQ"
+                  className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        {/* Honest IDR Pricing & CTA */}
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Harga (Rp)</CardTitle>
+              <CardDescription>
+                Pilih mode harga jujur tanpa angka buatan untuk mode Hubungi Kami.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="offering-price-mode" className="block text-sm font-medium text-foreground">
+                  Mode Harga
+                </label>
+                <select
+                  id="offering-price-mode"
+                  value={priceMode}
+                  disabled={readOnly}
+                  onChange={(e) => {
+                    setPriceMode(e.target.value as CatalogPriceMode);
+                    markDirty();
+                  }}
+                  className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:min-h-9 md:text-sm"
+                  data-testid="offering-price-mode"
+                >
+                  <option value="fixed">Harga tetap</option>
+                  <option value="from">Mulai dari</option>
+                  <option value="range">Rentang harga</option>
+                  <option value="on_request">Hubungi kami</option>
+                </select>
+              </div>
+
+              {priceMode !== "on_request" && (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                  <div className="space-y-1.5">
+                    <label htmlFor="offering-price" className="block text-sm font-medium text-foreground">
+                      {priceMode === "range" ? "Harga Minimum (Rp)" : "Harga (Rp)"}
+                    </label>
+                    <Input
+                      id="offering-price"
+                      inputMode="numeric"
+                      value={priceStr}
+                      disabled={readOnly}
+                      aria-invalid={Boolean(fieldErrors.price)}
+                      onChange={(e) => {
+                        setPriceStr(e.target.value);
+                        markDirty();
+                      }}
+                      placeholder="1500000"
+                      className="min-h-11 tabular-nums text-base md:min-h-9 md:text-sm"
+                      data-testid="offering-price-input"
+                    />
+                    <InlineFieldError message={fieldErrors.price} />
+                  </div>
+
+                  {priceMode === "range" && (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="offering-price-max"
+                        className="block text-sm font-medium text-foreground"
+                      >
+                        Harga Maksimum (Rp)
+                      </label>
+                      <Input
+                        id="offering-price-max"
+                        inputMode="numeric"
+                        value={priceMaxStr}
+                        disabled={readOnly}
+                        aria-invalid={Boolean(fieldErrors.priceMax)}
+                        onChange={(e) => {
+                          setPriceMaxStr(e.target.value);
+                          markDirty();
+                        }}
+                        placeholder="3500000"
+                        className="min-h-11 tabular-nums text-base md:min-h-9 md:text-sm"
+                        data-testid="offering-price-max-input"
+                      />
+                      <InlineFieldError message={fieldErrors.priceMax} />
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="offering-original-amount"
+                      className="block text-sm font-medium text-foreground"
+                    >
+                      Harga Coret / Sebelum Diskon (opsional)
+                    </label>
+                    <Input
+                      id="offering-original-amount"
+                      inputMode="numeric"
+                      value={originalAmountStr}
+                      disabled={readOnly}
+                      aria-invalid={Boolean(fieldErrors.originalAmount)}
+                      onChange={(e) => {
+                        setOriginalAmountStr(e.target.value);
+                        markDirty();
+                      }}
+                      placeholder="2000000"
+                      className="min-h-11 tabular-nums text-base md:min-h-9 md:text-sm"
+                    />
+                    <InlineFieldError message={fieldErrors.originalAmount} />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                <div className="space-y-1.5">
+                  <label htmlFor="offering-badge" className="block text-sm font-medium text-foreground">
+                    Label Sorotan / Badge (maks 40 karakter)
+                  </label>
+                  <Input
+                    id="offering-badge"
+                    maxLength={40}
+                    value={badge}
+                    disabled={readOnly}
+                    onChange={(e) => {
+                      setBadge(e.target.value);
+                      markDirty();
+                    }}
+                    placeholder="Contoh: Terlaris, Promo Bulan Ini"
+                    className="min-h-11 text-base md:min-h-9 md:text-sm"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2.5 pt-2 text-sm font-medium text-foreground sm:pt-7 xl:pt-0">
+                  <input
+                    type="checkbox"
+                    checked={negotiable}
+                    disabled={readOnly}
+                    onChange={(e) => {
+                      setNegotiable(e.target.checked);
+                      markDirty();
+                    }}
+                    className="size-4 rounded border-input accent-primary"
+                  />
+                  <span>Harga dapat dinegosiasikan</span>
+                </label>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Tombol kontak &amp; WhatsApp</CardTitle>
+              <CardDescription>
+                Arahkan calon pelanggan ke WhatsApp, formulir pesan, jadwal, atau tautan eksternal.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                <div className="space-y-1.5">
+                  <label htmlFor="offering-cta-mode" className="block text-sm font-medium text-foreground">
+                    Tipe CTA
+                  </label>
+                  <select
+                    id="offering-cta-mode"
+                    value={ctaMode}
+                    disabled={readOnly}
+                    onChange={(e) => {
+                      setCtaMode(e.target.value as CatalogCtaMode);
+                      markDirty();
+                    }}
+                    className="min-h-11 w-full rounded-md border border-input bg-card px-3 py-2 text-base md:min-h-9 md:text-sm"
+                    data-testid="offering-cta-mode"
+                  >
+                    <option value="whatsapp">WhatsApp langsung</option>
+                    <option value="inquiry">Formulir Pesan / Inquiry</option>
+                    <option value="book">Permintaan Jadwal / Booking</option>
+                    <option value="external_link">Tautan Eksternal (Marketplace/Website)</option>
+                  </select>
+                  <InlineFieldError message={fieldErrors.ctaMode} />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="offering-cta-label" className="block text-sm font-medium text-foreground">
+                    Label Tombol CTA
+                  </label>
+                  <Input
+                    id="offering-cta-label"
+                    maxLength={80}
+                    value={ctaLabel}
+                    disabled={readOnly}
+                    onChange={(e) => {
+                      setCtaLabel(e.target.value);
+                      markDirty();
+                    }}
+                    placeholder="Contoh: Tanya via WhatsApp"
+                    className="min-h-11 text-base md:min-h-9 md:text-sm"
+                  />
+                </div>
+              </div>
+
+              {ctaMode === "external_link" && (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="offering-external-url"
+                    className="block text-sm font-medium text-foreground"
+                  >
+                    URL Eksternal (https://) <span className="text-destructive">*</span>
+                  </label>
+                  <Input
+                    id="offering-external-url"
+                    type="url"
+                    value={externalUrl}
+                    disabled={readOnly}
+                    aria-invalid={Boolean(fieldErrors.externalUrl)}
+                    onChange={(e) => {
+                      setExternalUrl(e.target.value);
+                      markDirty();
+                    }}
+                    placeholder="https://tokopedia.com/toko-anda/produk"
+                    className="min-h-11 text-base md:min-h-9 md:text-sm"
+                  />
+                  <InlineFieldError message={fieldErrors.externalUrl} />
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="offering-wa-override"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  Nomor WhatsApp Khusus Penawaran (opsional, E.164 Indonesia)
+                </label>
+                <Input
+                  id="offering-wa-override"
+                  value={whatsappOverride}
+                  disabled={readOnly}
+                  aria-invalid={Boolean(fieldErrors.whatsappOverride)}
+                  onChange={(e) => {
+                    setWhatsappOverride(e.target.value);
+                    markDirty();
+                  }}
+                  placeholder="6281234567890"
+                  className="min-h-11 font-mono text-base md:min-h-9 md:text-sm"
+                  data-testid="offering-wa-override"
+                />
+                <InlineFieldError message={fieldErrors.whatsappOverride} />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="offering-wa-template"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  Template Pesan WhatsApp (opsional)
+                </label>
+                <textarea
+                  id="offering-wa-template"
+                  rows={2}
+                  maxLength={1000}
+                  value={whatsappTemplate}
+                  disabled={readOnly}
+                  onChange={(e) => {
+                    setWhatsappTemplate(e.target.value);
+                    markDirty();
+                  }}
+                  placeholder="Halo, saya tertarik dengan {item_title} ({item_price}). Mohon info lebih lanjut."
+                  className="w-full rounded-md border border-input bg-card px-3 py-2 text-base md:text-sm"
+                />
+                <InlineFieldError message={fieldErrors.whatsappTemplate} />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       {/* Vertical-Specific Typed Attributes */}
       <Card data-testid="offering-vertical-attributes">

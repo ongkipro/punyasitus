@@ -4,6 +4,7 @@ import {
   ChevronsUpDownIcon,
   KeyRoundIcon,
   LogOutIcon,
+  ReceiptTextIcon,
   ShieldCheckIcon,
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -34,6 +35,65 @@ export interface ProfileDropdownProps {
   userDisplayName: string;
   userRoleLabel: string;
   userEmail?: string;
+  billingHref?: string;
+  isConsole?: boolean;
+}
+
+function AccountLinks({ billingHref }: Pick<ProfileDropdownProps, "billingHref">) {
+  return (
+    <>
+      <DropdownMenuGroup>
+        <DropdownMenuItem render={<a href="/account" />}>
+          <BadgeCheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          <span>Akun Saya</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<a href="/account/security" />}>
+          <ShieldCheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          <span>Keamanan &amp; 2FA</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<a href="/account/connected-apps" />}>
+          <KeyRoundIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+          <span>Aplikasi AI Terhubung</span>
+        </DropdownMenuItem>
+        {billingHref && (
+          <DropdownMenuItem render={<a href={billingHref} />}>
+            <ReceiptTextIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+            <span>Langganan &amp; Tagihan</span>
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+    </>
+  );
+}
+
+function ProfileMenuItems({
+  userDisplayName, userEmail, userRoleLabel, billingHref, isConsole, signOutTestId, onSignOut,
+}: ProfileDropdownProps & { signOutTestId?: string; onSignOut: () => void }) {
+  return (
+    <>
+      <DropdownMenuGroup>
+        <DropdownMenuLabel className="py-1.5 font-normal">
+          <div className="flex flex-col gap-0.5">
+            <p className="truncate text-sm font-semibold text-foreground">{userDisplayName}</p>
+            <p className="truncate text-xs text-muted-foreground">
+              {userEmail ?? userRoleLabel}
+            </p>
+          </div>
+        </DropdownMenuLabel>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      {!isConsole && <AccountLinks billingHref={billingHref} />}
+      <DropdownMenuItem
+        variant="destructive"
+        data-testid={signOutTestId}
+        onClick={onSignOut}
+      >
+        <LogOutIcon className="size-4" aria-hidden="true" />
+        <span>Keluar</span>
+      </DropdownMenuItem>
+    </>
+  );
 }
 
 /**
@@ -44,6 +104,8 @@ export function ProfileDropdown({
   userDisplayName,
   userRoleLabel,
   userEmail,
+  billingHref,
+  isConsole,
 }: ProfileDropdownProps) {
   const [signOutOpen, setSignOutOpen] = React.useState(false);
   const initials = getDisplayInitials(userDisplayName);
@@ -69,41 +131,16 @@ export function ProfileDropdown({
             </AvatarFallback>
           </Avatar>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-56">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="py-1.5 font-normal">
-              <div className="flex flex-col gap-0.5">
-                <p className="truncate text-sm font-semibold text-foreground">{userDisplayName}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {userEmail ?? userRoleLabel}
-                </p>
-              </div>
-            </DropdownMenuLabel>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuItem render={<a href="/account" />}>
-              <BadgeCheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              <span>Akun Saya</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem render={<a href="/account/security" />}>
-              <ShieldCheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              <span>Keamanan &amp; 2FA</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem render={<a href="/account/connected-apps" />}>
-              <KeyRoundIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              <span>Aplikasi AI Terhubung</span>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            data-testid="profile-signout-item"
-            onClick={() => setSignOutOpen(true)}
-          >
-            <LogOutIcon className="size-4" aria-hidden="true" />
-            <span>Keluar</span>
-          </DropdownMenuItem>
+        <DropdownMenuContent align="end" className="min-w-60 max-md:[&_[role=menuitem]]:min-h-11">
+          <ProfileMenuItems
+            userDisplayName={userDisplayName}
+            userEmail={userEmail}
+            userRoleLabel={userRoleLabel}
+            billingHref={billingHref}
+            isConsole={isConsole}
+            signOutTestId="profile-signout-item"
+            onSignOut={() => setSignOutOpen(true)}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -123,6 +160,8 @@ export function SidebarNavUser({
   userDisplayName,
   userRoleLabel,
   userEmail,
+  billingHref,
+  isConsole,
   collapsed = false,
 }: SidebarNavUserProps) {
   const [signOutOpen, setSignOutOpen] = React.useState(false);
@@ -167,37 +206,15 @@ export function SidebarNavUser({
             </>
           )}
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="right" align="end" sideOffset={8} className="min-w-56">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel className="py-1.5 font-normal">
-              <div className="flex flex-col gap-0.5">
-                <p className="truncate text-sm font-semibold text-foreground">{userDisplayName}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {userEmail ?? userRoleLabel}
-                </p>
-              </div>
-            </DropdownMenuLabel>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuGroup>
-            <DropdownMenuItem render={<a href="/account" />}>
-              <BadgeCheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              <span>Akun Saya</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem render={<a href="/account/security" />}>
-              <ShieldCheckIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              <span>Keamanan &amp; 2FA</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem render={<a href="/account/connected-apps" />}>
-              <KeyRoundIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              <span>Aplikasi AI Terhubung</span>
-            </DropdownMenuItem>
-          </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => setSignOutOpen(true)}>
-            <LogOutIcon className="size-4" aria-hidden="true" />
-            <span>Keluar</span>
-          </DropdownMenuItem>
+        <DropdownMenuContent side="right" align="end" sideOffset={8} className="min-w-60 max-md:[&_[role=menuitem]]:min-h-11">
+          <ProfileMenuItems
+            userDisplayName={userDisplayName}
+            userEmail={userEmail}
+            userRoleLabel={userRoleLabel}
+            billingHref={billingHref}
+            isConsole={isConsole}
+            onSignOut={() => setSignOutOpen(true)}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
 

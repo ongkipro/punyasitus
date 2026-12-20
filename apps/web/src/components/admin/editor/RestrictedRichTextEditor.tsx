@@ -174,7 +174,7 @@ export function RestrictedRichTextEditor({
 
   useEffect(() => {
     if (!editor) return;
-    editor.setEditable(!readOnly);
+    editor.setEditable(!readOnly, false);
   }, [editor, readOnly]);
 
   // Sync external reloads (e.g. 409 stale-write recovery reload) into TipTap cleanly
@@ -494,10 +494,6 @@ export function RestrictedRichTextEditor({
         <span className="tabular-nums">
           {wordCount} kata{readingMinutes > 0 ? ` · ~${readingMinutes} menit baca` : ""}
         </span>
-        <span className="font-mono text-[11px]">
-          Editor: TipTap ({RICH_TEXT_EDITOR_METADATA.license}) · Skema JSON v
-          {RICH_TEXT_EDITOR_METADATA.schemaVersion}
-        </span>
       </div>
     </div>
   );
@@ -527,6 +523,7 @@ function ToolbarBtn({
       title={label}
       aria-pressed={active}
       disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       data-testid={testId}
       className={

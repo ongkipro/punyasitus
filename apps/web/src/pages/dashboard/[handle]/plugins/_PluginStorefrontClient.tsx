@@ -239,7 +239,7 @@ export function PluginStorefrontClient({
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-base">{item.name}</CardTitle>
-                <Badge variant="outline" className="font-mono text-[11px]">
+                <Badge variant="outline" className="font-mono text-xs">
                   v{item.version}
                 </Badge>
               </div>
@@ -267,7 +267,7 @@ export function PluginStorefrontClient({
               <p className="text-xs font-medium text-muted-foreground">Hak akses & isolasi</p>
               <div className="flex flex-wrap gap-1.5">
                 {item.permissions.slice(0, 4).map((perm) => (
-                  <Badge key={perm} variant="outline" className="text-[11px] font-normal">
+                  <Badge key={perm} variant="outline" className="text-xs font-normal">
                     {formatPermission(perm)}
                   </Badge>
                 ))}
@@ -454,8 +454,8 @@ export function PluginStorefrontClient({
                 <span
                   className={
                     isSelected
-                      ? "ml-1 rounded bg-primary-foreground/20 px-1.5 py-0.5 text-[11px]"
-                      : "ml-1 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                      ? "ml-1 rounded bg-primary-foreground/20 px-1.5 py-0.5 text-xs"
+                      : "ml-1 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
                   }
                 >
                   {tab.count}

@@ -690,12 +690,11 @@ export function OwnerBillingPanel({
             <span className="truncate font-mono text-xs text-muted-foreground">{primaryHost}</span>
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Tagihan &amp; Pemulihan Langganan
+            Langganan &amp; Tagihan
           </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola perpanjangan langganan khusus Pemilik Situs untuk{" "}
-            <strong className="text-foreground">{tenantName}</strong>. Pembayaran bersifat atas
-            inisiatif pemilik — tidak ada debit otomatis.
+            Kelola langganan <strong className="text-foreground">{tenantName}</strong>.
+            {" "}Perpanjangan dilakukan secara manual, tanpa debit otomatis.
           </p>
         </div>
 
@@ -712,7 +711,7 @@ export function OwnerBillingPanel({
               className={`size-4 ${refreshing ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
-            <span>{refreshing ? "Memeriksa..." : "Periksa Status Server"}</span>
+            <span>{refreshing ? "Memeriksa..." : "Perbarui Status"}</span>
           </Button>
           {!isPaymentOnlyShell && (
             <Button
@@ -726,6 +725,11 @@ export function OwnerBillingPanel({
           )}
         </div>
       </div>
+
+      <nav aria-label="Bagian langganan" className="flex flex-wrap gap-x-5 text-sm font-medium">
+        <a className="inline-flex min-h-11 items-center hover:underline" href="#masa-aktif">Masa aktif</a>
+        <a className="inline-flex min-h-11 items-center hover:underline" href="#riwayat-tagihan">Riwayat tagihan</a>
+      </nav>
 
       {/* Payment-Return Non-Activation Notice (when browser returned with ?status=paid etc.) */}
       {hasReturnClaim && (
@@ -741,7 +745,7 @@ export function OwnerBillingPanel({
             Parameter URL seperti <code className="font-mono">status=paid</code> tidak pernah
             mengaktifkan layanan secara otomatis. Status langganan saat ini di server:{" "}
             <strong className="text-foreground">{statusLabel}</strong>. Gunakan tombol{" "}
-            <strong>Periksa Status Server</strong> untuk memuat konfirmasi resmi dari rekonsiliasi
+            <strong>Perbarui Status</strong> untuk memuat konfirmasi resmi dari rekonsiliasi
             Advice.
           </AlertDescription>
         </Alert>
@@ -923,7 +927,7 @@ export function OwnerBillingPanel({
       </Card>
 
       {/* Lifecycle Deadlines & Leads Export Recovery Strip (for locked/suspended owners) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div id="masa-aktif" className="grid scroll-mt-20 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Card size="sm">
           <CardHeader>
             <CardDescription>Aktif Hingga</CardDescription>
@@ -1130,7 +1134,7 @@ export function OwnerBillingPanel({
                     data-testid="billing-va-instruction"
                   >
                     <div className="space-y-1">
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs font-medium text-muted-foreground">
                         Nomor Virtual Account{" "}
                         {overview.activeAttempt.bankName
                           ? `— ${overview.activeAttempt.bankName}`
@@ -1408,7 +1412,7 @@ export function OwnerBillingPanel({
                       Daftar saluran pembayaran belum tersedia saat ini.
                     </p>
                     <p className="mt-1">
-                      Klik tombol <strong>Periksa Status Server</strong> untuk memuat ulang saluran
+                      Klik tombol <strong>Perbarui Status</strong> untuk memuat ulang saluran
                       QRIS dan Virtual Account dari penyedia pembayaran.
                     </p>
                   </div>
@@ -1416,7 +1420,7 @@ export function OwnerBillingPanel({
                   <>
                     {qrisChannels.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        <p className="text-xs font-semibold text-muted-foreground">
                           QRIS (Semua Bank &amp; E-Wallet)
                         </p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1454,7 +1458,7 @@ export function OwnerBillingPanel({
 
                     {vaChannels.length > 0 && (
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        <p className="text-xs font-semibold text-muted-foreground">
                           Virtual Account Bank
                         </p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1688,7 +1692,7 @@ export function OwnerBillingPanel({
       {/* OBLIGATIONS HISTORY (Desktop Table + Mobile Card Stack for 0px Overflow at 360px) */}
       <Card data-testid="billing-obligations-history">
         <CardHeader className="border-b border-border pb-3">
-          <CardTitle className="text-base">Riwayat Tagihan Langganan</CardTitle>
+          <CardTitle id="riwayat-tagihan" className="scroll-mt-20 text-base">Riwayat Tagihan Langganan</CardTitle>
           <CardDescription>
             Catatan kewajiban langganan yang terverifikasi oleh server untuk situs ini.
           </CardDescription>

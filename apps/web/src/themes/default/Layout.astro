@@ -21,7 +21,32 @@ import {
   type TenantShellData,
 } from "../../core/public-data.ts";
 
+import ComproFrame from "../compro/Frame.astro";
+import SalesFrame from "../sales/Frame.astro";
+import TravelFrame from "../travel/Frame.astro";
+import CatalogFrame from "../catalog/Frame.astro";
+import RestoFrame from "../resto/Frame.astro";
+import DealerFrame from "../dealer/Frame.astro";
+
+const frames = {
+  compro: ComproFrame,
+  sales: SalesFrame,
+  travel: TravelFrame,
+  catalog: CatalogFrame,
+  resto: RestoFrame,
+  dealer: DealerFrame,
+};
+
 export interface Props {
+  readonly routeKind?: string;
+  readonly frameOptions?: {
+    readonly credentials?: readonly { label: string; value: string }[];
+    readonly affiliationLabel?: string | null;
+    readonly showroomNote?: string | null;
+    readonly skKemenagPpiu?: string | null;
+    readonly tourDepartures?: readonly import("@punyasitus/core/presets/blueprints").BlueprintTourDepartureRow[];
+    readonly renderNow?: Date | string;
+  };
   readonly shell: TenantShellData;
   readonly pageTitle?: string;
   readonly pageDescription?: string;
@@ -97,6 +122,9 @@ const safeTheme = buildSafeThemeStyleBlock(
 
 const effectiveLayoutMode = resolveSafeShellLayoutMode(layoutMode ?? shell.layoutMode);
 const isFocused = effectiveLayoutMode === "focused";
+// The shared shell owns the head, consent and navigation. Only the content
+// frame differs between built-ins; bespoke layouts supply their own frame.
+const Frame = shell.themeId === safeTheme.baseThemeId ? frames[safeTheme.baseThemeId] : null;
 
 const htmlLang = shell.site.locale.split("-")[0]?.toLowerCase() || "id";
 const brandName = shell.business.name || shell.site.title || "PunyaSitus";
@@ -407,7 +435,16 @@ function isCurrentNavPath(href: string, activePath: string): boolean {
     )}
 
     <main id="main-content" class="ps-main" tabindex="-1">
-      <slot />
+      {Frame ? (
+        <Frame
+          {...Astro.props.frameOptions}
+          shell={shell}
+          routeKind={Astro.props.routeKind ?? pageType}
+          isFocused={isFocused}
+        >
+          <slot />
+        </Frame>
+      ) : <slot />}
     </main>
 
     {!isFocused && (

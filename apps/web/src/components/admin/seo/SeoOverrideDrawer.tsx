@@ -111,20 +111,20 @@ export interface SeoOverrideDrawerProps {
 function fieldStateBadge(state: "overridden" | "inherited" | "default") {
   if (state === "overridden") {
     return (
-      <Badge variant="info" className="text-[11px]">
+      <Badge variant="info" className="text-xs">
         Diubah manual
       </Badge>
     );
   }
   if (state === "inherited") {
     return (
-      <Badge variant="secondary" className="text-[11px]">
+      <Badge variant="secondary" className="text-xs">
         Otomatis (template)
       </Badge>
     );
   }
   return (
-    <Badge variant="outline" className="text-[11px]">
+    <Badge variant="outline" className="text-xs">
       Bawaan
     </Badge>
   );
@@ -402,7 +402,7 @@ export function SeoOverrideDrawer({
               <Badge variant="outline" data-testid="seo-drawer-checklist-pill">
                 {checklist.summaryLabel}
               </Badge>
-              <span className="max-w-full truncate font-mono text-[11px]">
+              <span className="max-w-full truncate font-mono text-xs">
                 {preview.displayUrlPreview}
               </span>
             </div>
@@ -491,7 +491,7 @@ export function SeoOverrideDrawer({
                       "Tambahkan ringkasan atau deskripsi meta agar pengunjung memahami isi halaman."}
                   </p>
                 </div>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Pratinjau bersifat ilustratif; mesin pencari dapat menyesuaikan judul atau
                   cuplikan sesuai kata kunci pencari dan tidak ada jaminan peringkat.
                 </p>
@@ -529,14 +529,14 @@ export function SeoOverrideDrawer({
                   className="min-h-11 text-base md:min-h-9 md:text-sm"
                 />
                 <div id="seo-title-tokens-help" className="flex flex-wrap items-center gap-1.5 pt-1">
-                  <span className="text-[11px] text-muted-foreground">Sisipkan token:</span>
+                  <span className="text-xs text-muted-foreground">Sisipkan token:</span>
                   {SEARCH_APPEARANCE_TOKEN_PLACEHOLDERS.map((tok) => (
                     <button
                       key={tok}
                       type="button"
                       disabled={readOnly}
                       onClick={() => insertToken("titleOverride", tok)}
-                      className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-foreground hover:bg-muted disabled:opacity-50"
+                      className="rounded border border-border bg-muted/50 px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-muted disabled:opacity-50"
                     >
                       {tok}
                     </button>
@@ -689,7 +689,7 @@ export function SeoOverrideDrawer({
                     <Share2Icon className="size-3.5" aria-hidden="true" />
                     Pratinjau Berbagi WhatsApp &amp; X
                   </span>
-                  <Badge variant="outline" className="font-mono text-[11px]">
+                  <Badge variant="outline" className="font-mono text-xs">
                     twitter:card = {preview.twitterCard}
                   </Badge>
                 </div>
@@ -702,11 +702,11 @@ export function SeoOverrideDrawer({
                           ? `Gambar OG: Media #${preview.effectiveOgImageMediaId}`
                           : "Gambar OG Otomatis (1200×630 WebP)"}
                       </p>
-                      <p className="text-[11px]">{ogSourceLabel}</p>
+                      <p className="text-xs">{ogSourceLabel}</p>
                     </div>
                   </div>
                   <div className="space-y-1 p-3.5">
-                    <p className="truncate font-mono text-[11px] text-muted-foreground">
+                    <p className="truncate font-mono text-xs text-muted-foreground">
                       {primaryHost}
                     </p>
                     <p className="line-clamp-2 text-sm font-semibold text-foreground">
@@ -871,7 +871,7 @@ export function SeoOverrideDrawer({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono font-semibold text-foreground">{opt.value}</span>
-                      <Badge variant={opt.allowed ? "secondary" : "outline"} className="text-[11px]">
+                      <Badge variant={opt.allowed ? "secondary" : "outline"} className="text-xs">
                         {opt.allowed ? "Tersedia" : "Terkunci"}
                       </Badge>
                     </div>
@@ -937,7 +937,7 @@ export function SeoOverrideDrawer({
                   <span className="text-xs font-semibold text-foreground">
                     Direktif Robots Efektif
                   </span>
-                  <code className="rounded bg-card px-2 py-0.5 font-mono text-[11px] text-foreground">
+                  <code className="rounded bg-card px-2 py-0.5 font-mono text-xs text-foreground">
                     {preview.robotsMeta}
                   </code>
                 </div>

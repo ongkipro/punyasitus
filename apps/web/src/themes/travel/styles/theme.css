@@ -131,3 +131,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+[data-ps-platform-theme="travel"] .ps-hero-media {
+  aspect-ratio: 16 / 9;
+  border-radius: calc(var(--ps-radius-lg) * 2);
+}
+[data-ps-platform-theme="travel"] .ps-hero-media img { height: 100%; object-fit: cover; }

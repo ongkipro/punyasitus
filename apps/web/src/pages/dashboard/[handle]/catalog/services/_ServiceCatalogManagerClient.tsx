@@ -1487,7 +1487,7 @@ export function ServiceCatalogManagerClient({
                     <p className="text-muted-foreground">
                       {draft.specialistRole.trim() || "Jabatan spesialis"}
                     </p>
-                    <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
+                    <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
                       {previewWaHref ?? "Masukkan nomor WA Indonesia yang valid"}
                     </p>
                   </div>

@@ -125,3 +125,9 @@
     scroll-behavior: auto !important;
   }
 }
+
+[data-ps-platform-theme="resto"] .ps-hero-heading {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
+}
+[data-ps-platform-theme="resto"] .ps-hero-media { border-radius: 4rem 4rem var(--ps-radius) var(--ps-radius); }

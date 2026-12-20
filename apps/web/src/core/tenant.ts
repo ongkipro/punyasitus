@@ -432,6 +432,10 @@ export async function serveWithTenantEdgeCache(params: {
   const hit = await cache.match(cacheKey);
   if (hit) {
     const hitHeaders = new Headers(hit.headers);
+    // The synthetic edge entry's TTL is not a browser freshness lifetime.
+    if (hitHeaders.get("Content-Type")?.includes("text/html")) {
+      hitHeaders.set("Cache-Control", "public, max-age=0, must-revalidate");
+    }
     hitHeaders.set("X-PunyaSitus-Cache", "HIT");
     return {
       response: new Response(params.request.method.toUpperCase() === "HEAD" ? null : hit.body, {

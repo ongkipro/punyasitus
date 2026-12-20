@@ -1,0 +1,143 @@
+{
+  "name": "punyasitus-volum-admin-base-nova",
+  "source": "volum-admin Inset App Shell (ongkipro/volum-admin) + shadcn/ui base-nova (@base-ui/react) clean-white neutral tokens (Opsi B: near-black #18181B primary, light-only, #176b51 brand mark + semantic status chips inspired by Linear, Vercel, and Monday.com). Desk scale: 16px root, 12px floor, 14px body/controls/table cells, 16px mobile inputs, 56px topbar, 256/48px sidebar, 40px table head, 44px mobile touch targets.",
+  "settleMs": 1500,
+  "checks": [
+    {
+      "id": "root-font",
+      "selector": "html",
+      "prop": "fontSize",
+      "allowed": [16],
+      "viewports": "all"
+    },
+    {
+      "id": "text-floor",
+      "selector": "body *",
+      "prop": "textSize",
+      "min": 12,
+      "ignore": "[data-slot=select-trigger] > svg",
+      "viewports": "all"
+    },
+    {
+      "id": "button-height",
+      "selector": "[data-slot=button]",
+      "prop": "height",
+      "allowed": [28, 32, 36, 40],
+      "ignore": "[data-slot=table-cell]",
+      "viewports": "desktop"
+    },
+    {
+      "id": "table-action-height",
+      "selector": "[data-slot=table-cell] [data-slot=button]",
+      "prop": "height",
+      "allowed": [24, 28, 32, 36],
+      "viewports": "desktop"
+    },
+    {
+      "id": "input-height",
+      "selector": "[data-slot=input], [data-slot=select-trigger]",
+      "prop": "height",
+      "allowed": [32, 36, 40],
+      "viewports": "desktop"
+    },
+    {
+      "id": "input-font-desktop",
+      "selector": "[data-slot=input], [data-slot=select-trigger], textarea, select",
+      "prop": "fontSize",
+      "allowed": [14],
+      "viewports": "desktop"
+    },
+    {
+      "id": "input-font-mobile",
+      "selector": "[data-slot=input], [data-slot=select-trigger], textarea, select",
+      "prop": "fontSize",
+      "allowed": [16],
+      "viewports": "mobile"
+    },
+    {
+      "id": "sidebar-width",
+      "selector": "[data-slot=sidebar-container]",
+      "prop": "width",
+      "allowed": [256, 48],
+      "viewports": "desktop"
+    },
+    {
+      "id": "header-height",
+      "selector": "header[data-slot=admin-topbar]",
+      "prop": "height",
+      "allowed": [56],
+      "viewports": "all"
+    },
+    {
+      "id": "table-head-height",
+      "selector": "[data-slot=table-head]",
+      "prop": "height",
+      "allowed": [40],
+      "viewports": "desktop"
+    },
+    {
+      "id": "table-cell-font",
+      "selector": "[data-slot=table-cell]",
+      "prop": "fontSize",
+      "allowed": [14],
+      "viewports": "all"
+    },
+    {
+      "id": "radius",
+      "selector": "body *",
+      "prop": "borderRadius",
+      "allowed": [4, 6, 8, 10, 12],
+      "allowPill": true,
+      "ignore": "[data-slot=sidebar-inset], [data-brand-logo]",
+      "viewports": "desktop"
+    },
+    {
+      "id": "shadow",
+      "selector": "body *",
+      "prop": "shadowBlur",
+      "max": 3,
+      "ignore": "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-slot=popover-content], [data-slot=tooltip-content], [data-slot=dropdown-menu-content], [data-slot=select-content], [data-slot=sheet-content], [data-slot=sidebar-inset]",
+      "viewports": "desktop"
+    },
+    {
+      "id": "gradient",
+      "selector": "body *",
+      "prop": "gradient",
+      "forbid": true,
+      "viewports": "all"
+    },
+    {
+      "id": "icon-tile",
+      "selector": "body *",
+      "prop": "iconTile",
+      "forbid": true,
+      "ignore": "[role=checkbox], [role=radio], [data-brand-logo]",
+      "reason": "Checked Base UI Checkbox/Radio and the sidebar brand mark are controls/identity, not decorative icon tiles",
+      "viewports": "all"
+    },
+    {
+      "id": "accent-surfaces",
+      "selector": "body *",
+      "prop": "accentSurface",
+      "distinctMax": 5,
+      "ignore": "[data-status-dot]",
+      "reason": "A 6px semantic status dot inside StatusBadge shares the same semantic state as its tinted chip, not a separate accent surface",
+      "viewports": "desktop"
+    },
+    {
+      "id": "touch-target",
+      "selector": "[data-slot=button], [data-slot=input], [data-slot=select-trigger], [data-slot=tabs-trigger], [data-slot=mobile-bottom-nav] a, [data-slot=mobile-bottom-nav] button",
+      "prop": "minSide",
+      "min": 44,
+      "ignore": "[data-inline-link], [data-compact-chip]",
+      "viewports": "mobile"
+    },
+    {
+      "id": "touch-target-toggle",
+      "selector": "[role=checkbox], [role=switch], input[type=checkbox], input[type=radio]",
+      "prop": "labelTarget",
+      "min": 44,
+      "viewports": "mobile"
+    }
+  ]
+}

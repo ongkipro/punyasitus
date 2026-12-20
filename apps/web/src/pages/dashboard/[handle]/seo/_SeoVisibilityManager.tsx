@@ -695,7 +695,7 @@ export function SeoVisibilityManager({
                         <div className="flex items-center gap-2">
                           <span>{row.label}</span>
                           {isAi && (
-                            <Badge variant="success" className="text-[11px]">
+                            <Badge variant="success" className="text-xs">
                               AI Referral
                             </Badge>
                           )}

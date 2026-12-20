@@ -811,7 +811,7 @@ export function MediaPickerSheet({
                         <p className="truncate text-xs font-medium text-foreground">
                           {item.alt || `Media #${item.id}`}
                         </p>
-                        <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground tabular-nums">
+                        <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground tabular-nums">
                           <span>#{item.id} · {formatBytesHuman(item.normalizedBytes)}</span>
                           {!isReady && <Badge variant="warning">{item.status}</Badge>}
                         </div>

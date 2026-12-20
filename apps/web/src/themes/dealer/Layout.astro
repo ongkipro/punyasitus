@@ -1,5 +1,4 @@
 ---
-import "./styles/theme.css";
 import SEOHead from "../../components/SEOHead.astro";
 import type { PublicThemeRouteShellContract } from "../../core/theme-registry.ts";
 import DefaultLayout from "../default/Layout.astro";
@@ -11,12 +10,13 @@ export interface Props {
   readonly showroomNote?: string | null;
 }
 
-const { contract, pageTitle, pageDescription, showroomNote = null } = Astro.props;
-const isFocused = contract.shell.layoutMode === "focused";
+const { contract, pageTitle, pageDescription, ...options } = Astro.props;
 ---
 
 <DefaultLayout
   shell={contract.shell}
+  frameOptions={options}
+  routeKind={contract.routeKind}
   pageTitle={pageTitle}
   pageDescription={pageDescription}
   currentPath={contract.pathname}
@@ -36,29 +36,6 @@ const isFocused = contract.shell.layoutMode === "focused";
     omitDescription={true}
   />
 
-  <div
-    class="dl-theme-root"
-    data-ps-platform-theme="dealer"
-    data-ps-style-variant={contract.shell.themeStyle.variants.styleVariant}
-    data-ps-route-kind={contract.routeKind}
-    data-testid="platform-theme-dealer"
-  >
-    {!isFocused && (
-      <div class="dl-showroom-bar" data-testid="dealer-showroom-bar">
-        <div class="ps-container dl-showroom-inner">
-          <span class="dl-showroom-title">{contract.shell.business.name} · Katalog Kendaraan</span>
-          <p class="dl-showroom-meta">
-            {showroomNote ??
-              (contract.shell.business.city
-                ? `Informasi Unit & Spesifikasi · ${contract.shell.business.city}`
-                : "Informasi Unit & Spesifikasi")}
-          </p>
-        </div>
-      </div>
-    )}
-
-    <slot />
-  </div>
-
+  <slot />
   <slot name="floating" slot="floating" />
 </DefaultLayout>

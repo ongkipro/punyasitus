@@ -1780,7 +1780,8 @@ function buildPublicHeaders(params: {
     headers["Cache-Control"] = "no-store";
     headers["X-Robots-Tag"] = "noindex, nofollow";
   } else {
-    headers["Cache-Control"] = `public, max-age=${PUBLIC_CACHE_MAX_AGE_SECONDS}, s-maxage=${PUBLIC_CACHE_MAX_AGE_SECONDS}`;
+    // Browsers use the visible URL, not the Worker's versioned cache key.
+    headers["Cache-Control"] = `public, max-age=0, must-revalidate, s-maxage=${PUBLIC_CACHE_MAX_AGE_SECONDS}`;
     if (params.xRobotsTag) {
       headers["X-Robots-Tag"] = params.xRobotsTag;
     } else if (params.tenant.status === "trial") {

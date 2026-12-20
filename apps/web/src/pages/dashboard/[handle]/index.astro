@@ -16,14 +16,18 @@ import {
   AlertCircleIcon,
   ArrowRightIcon,
   BarChart3Icon,
+  BriefcaseIcon,
   CalendarIcon,
+  ChevronRightIcon,
   ClockIcon,
   ExternalLinkIcon,
   EyeIcon,
+  FileTextIcon,
   GlobeIcon,
   InboxIcon,
   InfoIcon,
   MessageCircleIcon,
+  PaletteIcon,
 } from "lucide-react";
 import DashboardLayout from "@/layouts/DashboardLayout.astro";
 import type { LifecycleStatus } from "@/components/admin/navigation";
@@ -328,6 +332,7 @@ const kpiCards = [
     label: "Klik WhatsApp",
     value: formatNumberId(metrics.totals.waClicks),
     note: "Sinyal minat pada tombol WhatsApp",
+    href: `${basePath}/insights?range=${selectedDays}`,
     icon: "wa" as const,
   },
   {
@@ -335,6 +340,7 @@ const kpiCards = [
     label: "Klik tautan eksternal",
     value: formatNumberId(metrics.totals.externalClicks),
     note: "Sinyal minat ke tautan luar situs",
+    href: `${basePath}/insights?range=${selectedDays}`,
     icon: "external" as const,
   },
   {
@@ -342,6 +348,7 @@ const kpiCards = [
     label: "Pesan masuk (lead)",
     value: formatNumberId(metrics.totals.leadSubmits),
     note: "Formulir pengunjung yang tersimpan",
+    href: `${basePath}/leads`,
     icon: "lead" as const,
   },
   {
@@ -349,7 +356,35 @@ const kpiCards = [
     label: "Kunjungan halaman",
     value: formatNumberId(metrics.totals.pageviews),
     note: "Hitungan halaman pihak pertama tanpa cookie",
+    href: `${basePath}/insights?range=${selectedDays}`,
     icon: "views" as const,
+  },
+] as const;
+
+const quickShortcuts = [
+  {
+    label: "Pesan Masuk",
+    note: "Tindak lanjuti prospek terbaru",
+    href: `${basePath}/leads`,
+    icon: "leads" as const,
+  },
+  {
+    label: `Tambah ${offeringLabel}`,
+    note: "Buat penawaran bisnis baru",
+    href: `${basePath}/catalog/new`,
+    icon: "offering" as const,
+  },
+  {
+    label: "Buat Halaman",
+    note: "Susun halaman profil atau promo",
+    href: `${basePath}/pages/new`,
+    icon: "page" as const,
+  },
+  {
+    label: "Tema & Tampilan",
+    note: "Ubah gaya visual dan warna",
+    href: `${basePath}/appearance`,
+    icon: "theme" as const,
   },
 ] as const;
 ---
@@ -384,17 +419,17 @@ const kpiCards = [
 
       <nav
         aria-label="Pilih rentang waktu statistik"
-        class="inline-flex w-fit items-center gap-1 rounded-md border border-border bg-card p-1"
+        class="inline-flex w-fit items-center gap-1 rounded-xl bg-surface-subtle p-1"
       >
         <a
           href={`${basePath}?range=7`}
           aria-current={selectedDays === 7 ? "page" : undefined}
           data-testid="range-7d"
           class:list={[
-            "inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-medium transition-colors md:min-h-8",
+            "inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium transition-[color,background-color,box-shadow] duration-150 md:min-h-8",
             selectedDays === 7
-              ? "bg-primary text-primary-foreground"
-              : "text-foreground hover:bg-muted",
+              ? "bg-card text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.08)]"
+              : "text-muted-foreground hover:text-foreground",
           ]}
         >
           7 hari terakhir
@@ -404,10 +439,10 @@ const kpiCards = [
           aria-current={selectedDays === 30 ? "page" : undefined}
           data-testid="range-30d"
           class:list={[
-            "inline-flex min-h-11 items-center rounded-sm px-3 text-sm font-medium transition-colors md:min-h-8",
+            "inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-medium transition-[color,background-color,box-shadow] duration-150 md:min-h-8",
             selectedDays === 30
-              ? "bg-primary text-primary-foreground"
-              : "text-foreground hover:bg-muted",
+              ? "bg-card text-foreground shadow-[0_1px_2px_rgba(16,24,40,0.08)]"
+              : "text-muted-foreground hover:text-foreground",
           ]}
         >
           30 hari terakhir
@@ -445,37 +480,75 @@ const kpiCards = [
     <section
       aria-label="Ringkasan metrik pihak pertama"
       data-testid="kpi-grid"
-      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      class="ps-metrics grid grid-cols-2 gap-3 lg:grid-cols-4"
     >
       {kpiCards.map((kpi) => (
-        <Card size="sm" data-metric={kpi.id}>
-          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
-            <CardDescription className="text-xs font-medium text-muted-foreground">
-              {kpi.label}
-            </CardDescription>
-            {kpi.icon === "wa" && (
-              <MessageCircleIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+        <a
+          href={kpi.href}
+          data-metric={kpi.id}
+          class="group/metric ps-interactive-card flex flex-col justify-between rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:p-5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              {kpi.icon === "wa" && (
+                <MessageCircleIcon className="size-4 shrink-0 text-success" aria-hidden="true" />
+              )}
+              {kpi.icon === "external" && (
+                <ExternalLinkIcon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover/metric:text-foreground" aria-hidden="true" />
+              )}
+              {kpi.icon === "lead" && (
+                <InboxIcon className="size-4 shrink-0 text-info" aria-hidden="true" />
+              )}
+              {kpi.icon === "views" && (
+                <EyeIcon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover/metric:text-foreground" aria-hidden="true" />
+              )}
+              <span class="wrap-anywhere">{kpi.label}</span>
+            </span>
+            <ChevronRightIcon
+              className="size-3.5 shrink-0 text-muted-foreground/50 transition-[color,transform] duration-150 group-hover/metric:translate-x-0.5 group-hover/metric:text-foreground"
+              aria-hidden="true"
+            />
+          </div>
+          <p
+            data-metric-value={kpi.id}
+            class="mt-3 text-2xl leading-tight font-bold tracking-[-0.02em] text-foreground tabular-nums"
+          >
+            {kpi.value}
+          </p>
+          <p class="mt-2 wrap-anywhere text-xs text-muted-foreground">{kpi.note}</p>
+        </a>
+      ))}
+    </section>
+
+    <section aria-label="Pintasan cepat" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {quickShortcuts.map((item) => (
+        <a
+          href={item.href}
+          class="group ps-interactive-card flex min-h-14 items-center justify-between gap-2.5 rounded-xl px-3.5 py-3"
+        >
+          <span class="flex min-w-0 items-center gap-2.5">
+            {item.icon === "leads" && (
+              <InboxIcon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
             )}
-            {kpi.icon === "external" && (
-              <ExternalLinkIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            {item.icon === "offering" && (
+              <BriefcaseIcon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
             )}
-            {kpi.icon === "lead" && (
-              <InboxIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+            {item.icon === "page" && (
+              <FileTextIcon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
             )}
-            {kpi.icon === "views" && (
-              <EyeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            {item.icon === "theme" && (
+              <PaletteIcon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
             )}
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p
-              data-metric-value={kpi.id}
-              class="text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums"
-            >
-              {kpi.value}
-            </p>
-            <p class="text-xs text-muted-foreground">{kpi.note}</p>
-          </CardContent>
-        </Card>
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium text-foreground">{item.label}</span>
+              <span class="hidden truncate text-xs text-muted-foreground sm:block">{item.note}</span>
+            </span>
+          </span>
+          <ChevronRightIcon
+            className="size-4 shrink-0 text-muted-foreground/60 transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-foreground"
+            aria-hidden="true"
+          />
+        </a>
       ))}
     </section>
 
@@ -521,15 +594,15 @@ const kpiCards = [
         ) : (
           <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div class="space-y-2.5" data-testid="overview-popular-items">
-              <h2 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 class="text-sm font-semibold text-foreground">
                 Paling diminati
               </h2>
-              <ul class="divide-y divide-border rounded-md border border-border">
+              <ul class="divide-y divide-border rounded-lg border border-border">
                 {insights.popularItems.slice(0, 4).map((item) => (
-                  <li class="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                  <li class="flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors hover:bg-muted/40">
                     <div class="min-w-0">
                       <p class="truncate font-medium text-foreground">{item.title}</p>
-                      <p class="truncate font-mono text-[11px] text-muted-foreground">
+                      <p class="truncate font-mono text-xs text-muted-foreground">
                         {item.contentKindLabel} · {item.path}
                       </p>
                     </div>
@@ -542,8 +615,8 @@ const kpiCards = [
             </div>
 
             <div class="space-y-2.5" data-testid="overview-traffic-sources">
-              <h2 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                <GlobeIcon className="size-3.5" aria-hidden="true" />
+              <h2 class="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                <GlobeIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                 <span>Sumber kunjungan</span>
               </h2>
               <ul class="space-y-2">
@@ -568,15 +641,15 @@ const kpiCards = [
 
             <div class="space-y-2.5" data-testid="overview-peak-hours">
               <div class="flex items-center justify-between gap-2">
-                <h2 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  <ClockIcon className="size-3.5" aria-hidden="true" />
+                <h2 class="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <ClockIcon className="size-4 text-muted-foreground" aria-hidden="true" />
                   <span>Jam ramai ({insights.timeZoneLabel})</span>
                 </h2>
               </div>
               {insights.peakHours.peakHour ? (
                 <div class="space-y-2">
-                  <div class="rounded-md border border-border bg-muted/30 px-3 py-2">
-                    <p class="text-[11px] text-muted-foreground">Jam puncak</p>
+                  <div class="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+                    <p class="text-xs text-muted-foreground">Jam puncak</p>
                     <p class="text-lg font-bold text-foreground tabular-nums">
                       {insights.peakHours.peakHour.label}{" "}
                       <span class="text-xs font-normal text-muted-foreground">
@@ -586,7 +659,7 @@ const kpiCards = [
                   </div>
                   <ul class="grid grid-cols-2 gap-1.5 text-xs">
                     {overviewPeakHours.map((h) => (
-                      <li class="flex items-center justify-between rounded-sm border border-border px-2.5 py-1.5">
+                      <li class="flex items-center justify-between rounded-md border border-border px-2.5 py-1.5">
                         <span class="font-medium text-foreground tabular-nums">{h.label}</span>
                         <span class="text-muted-foreground tabular-nums">
                           {formatNumberId(h.totalActivity)}

@@ -561,6 +561,9 @@ async function main() {
     assert(desktopMetrics.desktopNavVisible, "Desktop 1440px must show desktop navigation");
     assert(!desktopMetrics.mobileNavVisible, "Desktop 1440px must hide mobile drawer toggle");
 
+    assert(await page.locator("main [data-ps-platform-theme=compro]").count() === 1,
+      "The tenant shell must render the selected platform theme exactly once");
+    assert(await page.locator("head title").count() === 1, "Only the shell may own the document title");
     // Keyboard Tab reaches skip link first, then nav brand link with >= 2px focus ring
     await page.keyboard.press("Tab");
     const firstTab = await page.evaluate(() => {

@@ -95,11 +95,6 @@ function statusLabel(status: string): string {
   }
 }
 
-const navLinks = [
-  { href: "/agency", label: "Ringkasan", current: true },
-  { href: "/agency/clients", label: "Daftar Klien", current: false },
-  { href: "/agency/billing", label: "Tagihan & Kuitansi", current: false },
-];
 ---
 
 <AgencyLayout
@@ -132,28 +127,7 @@ const navLinks = [
     </div>
   ) : (
     <div class="space-y-5" data-testid="agency-overview-page" data-agency-id={overview.agency.id}>
-      <nav
-        aria-label="Navigasi Portal Agensi"
-        data-testid="agency-section-nav"
-        class="flex flex-wrap items-center gap-2 border-b border-border pb-3"
-      >
-        {navLinks.map((link) => (
-          <a
-            href={link.href}
-            aria-current={link.current ? "page" : undefined}
-            class:list={[
-              "inline-flex min-h-11 items-center rounded-md border px-3.5 text-sm font-medium transition-colors md:min-h-9",
-              link.current
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-muted",
-            ]}
-          >
-            {link.label}
-          </a>
-        ))}
-      </nav>
-
-      <header class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+<header class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="space-y-1">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-2xl font-semibold tracking-tight text-foreground">
@@ -180,78 +154,85 @@ const navLinks = [
 
       <section
         aria-label="Metrik utama agensi"
-        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        class="ps-metrics grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
-        <Card size="sm" data-testid="agency-kpi-clients">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">Total Situs Klien</CardDescription>
-            <Building2Icon className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p class="text-2xl font-bold text-foreground tabular-nums">
-              {overview.agency.totalClientCount}
-            </p>
-            <p class="text-xs text-muted-foreground tabular-nums">
-              {overview.agency.trialQuota.paidClientCount} klien berbayar aktif
-            </p>
-          </CardContent>
-        </Card>
+        <a
+          href="/agency/clients"
+          data-testid="agency-kpi-clients"
+          class="group ps-interactive-card flex flex-col justify-between rounded-xl p-4 md:p-5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-muted-foreground">Total Situs Klien</span>
+            <Building2Icon className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
+          </div>
+          <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
+            {overview.agency.totalClientCount}
+          </p>
+          <p class="mt-1.5 text-xs text-muted-foreground tabular-nums">
+            {overview.agency.trialQuota.paidClientCount} klien berbayar aktif
+          </p>
+        </a>
 
-        <Card size="sm" data-testid="agency-trial-cap-meter">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">Kuota Uji Coba Gratis</CardDescription>
-            <ShieldCheckIcon className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1.5">
-            {overview.agency.trialQuota.unlockedByPaidClient ? (
-              <>
-                <p class="text-2xl font-bold text-foreground">Terbuka</p>
-                <p class="text-xs text-muted-foreground">
-                  Batas 3 uji coba awal telah terbuka setelah klien berbayar pertama.
-                </p>
-              </>
-            ) : (
-              <>
-                <p class="text-2xl font-bold text-foreground tabular-nums">
-                  {overview.agency.trialQuota.unpaidTrialCount} / {overview.agency.trialQuota.unpaidTrialCap}
-                </p>
-                <p class="text-xs text-muted-foreground">
-                  Maksimal {overview.agency.trialQuota.unpaidTrialCap} uji coba sebelum 1 klien berbayar.
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+        <div
+          data-testid="agency-trial-cap-meter"
+          class="flex flex-col justify-between rounded-xl bg-surface-subtle p-4 md:p-5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-muted-foreground">Kuota Uji Coba Gratis</span>
+            <ShieldCheckIcon className="size-4 text-success" aria-hidden="true" />
+          </div>
+          {overview.agency.trialQuota.unlockedByPaidClient ? (
+            <>
+              <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground">Terbuka</p>
+              <p class="mt-1.5 text-xs text-muted-foreground">
+                Batas 3 uji coba awal telah terbuka setelah klien berbayar pertama.
+              </p>
+            </>
+          ) : (
+            <>
+              <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
+                {overview.agency.trialQuota.unpaidTrialCount} / {overview.agency.trialQuota.unpaidTrialCap}
+              </p>
+              <p class="mt-1.5 text-xs text-muted-foreground">
+                Maksimal {overview.agency.trialQuota.unpaidTrialCap} uji coba sebelum 1 klien berbayar.
+              </p>
+            </>
+          )}
+        </div>
 
-        <Card size="sm" data-testid="agency-kpi-discount">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">Tarif Bulanan Agensi</CardDescription>
-            <PercentIcon className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p class="text-2xl font-bold text-foreground tabular-nums">
-              {formatIdr(overview.pricing.discountedMonthlyIdr)}
-            </p>
-            <p class="text-xs text-muted-foreground tabular-nums">
-              Harga dasar {formatIdr(overview.pricing.baseMonthlyIdr)} · Diskon {overview.pricing.effectiveDiscountPercent}%
-            </p>
-          </CardContent>
-        </Card>
+        <a
+          href="/agency/billing"
+          data-testid="agency-kpi-discount"
+          class="group ps-interactive-card flex flex-col justify-between rounded-xl p-4 md:p-5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-muted-foreground">Tarif Bulanan Agensi</span>
+            <PercentIcon className="size-4 text-violet" aria-hidden="true" />
+          </div>
+          <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
+            {formatIdr(overview.pricing.discountedMonthlyIdr)}
+          </p>
+          <p class="mt-1.5 text-xs text-muted-foreground tabular-nums">
+            Harga dasar {formatIdr(overview.pricing.baseMonthlyIdr)} · Diskon {overview.pricing.effectiveDiscountPercent}%
+          </p>
+        </a>
 
-        <Card size="sm" data-testid="agency-kpi-receipts">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardDescription className="text-xs font-medium">Kuitansi PDF Terbit</CardDescription>
-            <ReceiptTextIcon className="size-4 text-primary" aria-hidden="true" />
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <p class="text-2xl font-bold text-foreground tabular-nums">
-              {overview.receipts.length}
-            </p>
-            <p class="text-xs text-muted-foreground">
-              Seluruh pengingat &amp; kuitansi dikirim ke {overview.agency.billingEmail}
-            </p>
-          </CardContent>
-        </Card>
+        <a
+          href="/agency/billing"
+          data-testid="agency-kpi-receipts"
+          class="group ps-interactive-card flex flex-col justify-between rounded-xl p-4 md:p-5"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-muted-foreground">Kuitansi PDF Terbit</span>
+            <ReceiptTextIcon className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden="true" />
+          </div>
+          <p class="mt-2.5 text-2xl font-bold tracking-[-0.02em] text-foreground tabular-nums">
+            {overview.receipts.length}
+          </p>
+          <p class="mt-1.5 wrap-anywhere text-xs text-muted-foreground">
+            Dikirim ke {overview.agency.billingEmail}
+          </p>
+        </a>
       </section>
 
       <Alert variant="info" data-testid="agency-billing-isolation-notice">

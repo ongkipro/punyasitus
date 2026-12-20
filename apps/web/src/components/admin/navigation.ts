@@ -30,6 +30,12 @@ export type NavIconId =
   | "more"
   | "layout-grid";
 
+export interface NavSubItem {
+  readonly id: string;
+  readonly label: string;
+  readonly href: string;
+}
+
 export interface NavItem {
   id: string;
   label: string;
@@ -37,6 +43,23 @@ export interface NavItem {
   icon: NavIconId;
   group?: string;
   badgeCount?: number;
+  children?: readonly NavSubItem[];
+}
+
+export function resolveSidebarSelection(items: NavItem[], path: string, fallbackId: string) {
+  let parentId = fallbackId;
+  let child: NavSubItem | undefined;
+  for (const item of items) {
+    for (const candidate of item.children ?? []) {
+      // Nested destinations like /themes/custom take precedence over /themes.
+      if (child && child.href.length >= candidate.href.length) continue;
+      if (path === candidate.href || path.startsWith(candidate.href + "/")) {
+        parentId = item.id;
+        child = candidate;
+      }
+    }
+  }
+  return { parentId, child };
 }
 
 export interface MobileTabItem {
@@ -56,11 +79,21 @@ export interface AgencyClientContext {
   returnHref: string;
 }
 
+// Personal account routes never inherit tenant paths such as /account/catalog.
+const accountLinks: NavItem[] = [
+  { id: "profile", label: "Profil", href: "/account", icon: "users", group: "Akun Saya" },
+  { id: "security", label: "Keamanan", href: "/account/security", icon: "shield-check", group: "Akun Saya" },
+  { id: "apps", label: "Aplikasi", href: "/account/connected-apps", icon: "link", group: "Akun Saya" },
+  { id: "sites", label: "Situs Saya", href: "/account#situs", icon: "globe", group: "Situs" },
+  { id: "create", label: "Buat Situs", href: "/auth/onboarding", icon: "layout-grid", group: "Situs" },
+];
+
 export function getSidebarNavItems(
   surface: AdminSurface,
   opts?: {
     basePath?: string;
     offeringLabel?: string;
+    billingHref?: string;
     unreadLeadsCount?: number;
   },
 ): NavItem[] {
@@ -70,9 +103,19 @@ export function getSidebarNavItems(
 
   switch (surface) {
     case "dashboard":
-      // Strict 9-item WordPress-familiar cap (DESIGN.md §3.1)
+      if (base === "/account") return accountLinks;
+      // Strict 9-item WordPress-familiar cap (DESIGN.md §3.2) with collapsible sub-routes
       return [
-        { id: "home", label: "Beranda", href: base || "/", icon: "home", group: "Utama" },
+        {
+          id: "home",
+          label: "Beranda",
+          href: base || "/",
+          icon: "home",
+          group: "Utama",
+          children: base
+            ? [{ id: "insights", label: "Wawasan & Statistik", href: `${base}/insights` }]
+            : undefined,
+        },
         {
           id: "leads",
           label: "Pesan Masuk",
@@ -80,6 +123,9 @@ export function getSidebarNavItems(
           icon: "inbox",
           group: "Utama",
           badgeCount: unread > 0 ? unread : undefined,
+          children: base
+            ? [{ id: "forms", label: "Formulir Kustom", href: `${base}/forms` }]
+            : undefined,
         },
         {
           id: "offering",
@@ -87,6 +133,12 @@ export function getSidebarNavItems(
           href: `${base}/catalog`,
           icon: "briefcase",
           group: "Konten",
+          children: base
+            ? [
+                { id: "catalog-categories", label: "Kategori", href: `${base}/catalog/categories` },
+                { id: "catalog-trash", label: "Sampah Penawaran", href: `${base}/catalog/trash` },
+              ]
+            : undefined,
         },
         {
           id: "pages",
@@ -94,6 +146,12 @@ export function getSidebarNavItems(
           href: `${base}/pages`,
           icon: "file-text",
           group: "Konten",
+          children: base
+            ? [
+                { id: "menus", label: "Menu Navigasi", href: `${base}/menus` },
+                { id: "pages-trash", label: "Sampah Halaman", href: `${base}/pages/trash` },
+              ]
+            : undefined,
         },
         {
           id: "articles",
@@ -101,6 +159,14 @@ export function getSidebarNavItems(
           href: `${base}/posts`,
           icon: "newspaper",
           group: "Konten",
+          children: base
+            ? [
+                { id: "posts-categories", label: "Kategori Artikel", href: `${base}/posts/categories` },
+                { id: "posts-tags", label: "Tag", href: `${base}/posts/tags` },
+                { id: "posts-trash", label: "Sampah Artikel", href: `${base}/posts/trash` },
+                { id: "posts-authors", label: "Penulis", href: `${base}/posts/authors` },
+              ]
+            : undefined,
         },
         {
           id: "media",
@@ -115,6 +181,13 @@ export function getSidebarNavItems(
           href: `${base}/appearance`,
           icon: "palette",
           group: "Tampilan & Sistem",
+          children: base
+            ? [
+                { id: "theme-library", label: "Katalog Tema", href: `${base}/appearance/themes` },
+                { id: "theme-custom", label: "Tema Kustom", href: `${base}/appearance/themes/custom` },
+                { id: "theme-presets", label: "Preset Bawaan", href: `${base}/appearance/presets` },
+              ]
+            : undefined,
         },
         {
           id: "plugins",
@@ -129,6 +202,22 @@ export function getSidebarNavItems(
           href: `${base}/settings`,
           icon: "settings",
           group: "Tampilan & Sistem",
+          children: base
+            ? [
+                { id: "business", label: "Profil Bisnis", href: `${base}/settings/business` },
+                { id: "identity", label: "Identitas Situs", href: `${base}/settings/identity` },
+                { id: "settings-domains", label: "Domain Kustom", href: `${base}/settings/domains` },
+                { id: "outlets", label: "Cabang & Gerai", href: `${base}/outlets` },
+                { id: "seo", label: "SEO & Visibilitas", href: `${base}/seo` },
+                { id: "settings-analytics", label: "Analitik & GTM", href: `${base}/settings/analytics` },
+                { id: "settings-members", label: "Anggota Tim", href: `${base}/settings/members` },
+                ...(opts?.billingHref ? [{ id: "billing", label: "Langganan & Tagihan", href: opts.billingHref }] : []),
+                { id: "notifications", label: "Notifikasi", href: `${base}/settings/notifications` },
+                { id: "activity", label: "Log Aktivitas", href: `${base}/settings/activity` },
+                { id: "data", label: "Data Situs", href: `${base}/settings/data` },
+                { id: "setup-service", label: "Layanan Terima Beres", href: `${base}/setup-service` },
+              ]
+            : undefined,
         },
       ];
 
@@ -199,14 +288,31 @@ export function getSidebarNavItems(
       ];
 
     case "console":
+      // 9 top-level jobs with collapsible children covering all 18+ console modules (zero second nav bar!)
       return [
-        { id: "home", label: "Ringkasan", href: base || "/console", icon: "home", group: "Operasional" },
+        {
+          id: "home",
+          label: "Ringkasan",
+          href: base || "/console",
+          icon: "home",
+          group: "Operasional",
+          children: [
+            { id: "funnel", label: "Funnel Konversi", href: `${base || "/console"}/funnel` },
+            { id: "provisioning", label: "Provisioning", href: `${base || "/console"}/provisioning` },
+          ],
+        },
         {
           id: "tenants",
           label: "Tenant",
           href: `${base}/tenants`,
           icon: "building",
           group: "Operasional",
+          children: [
+            { id: "screening", label: "Penyaringan Konten", href: `${base || "/console"}/abuse/screening` },
+            { id: "abuse", label: "Moderasi & Abuse", href: `${base || "/console"}/abuse` },
+            { id: "custom-themes", label: "Tema Kustom", href: `${base || "/console"}/custom-themes` },
+            { id: "plugins", label: "Katalog Plugin", href: `${base || "/console"}/plugins` },
+          ],
         },
         {
           id: "agencies",
@@ -235,6 +341,10 @@ export function getSidebarNavItems(
           href: `${base}/jobs`,
           icon: "layers",
           group: "Infrastruktur",
+          children: [
+            { id: "billing", label: "Penagihan & Paket", href: `${base || "/console"}/billing` },
+            { id: "coupons", label: "Kupon & Promo", href: `${base || "/console"}/coupons` },
+          ],
         },
         {
           id: "audit",
@@ -242,6 +352,10 @@ export function getSidebarNavItems(
           href: `${base}/audit`,
           icon: "shield-check",
           group: "Keamanan & Sistem",
+          children: [
+            { id: "operators", label: "Operator Platform", href: `${base || "/console"}/operators` },
+            { id: "incidents", label: "Insiden & Banner", href: `${base || "/console"}/incidents` },
+          ],
         },
         {
           id: "status",
@@ -273,7 +387,8 @@ export function getMobileBottomTabs(
 
   switch (surface) {
     case "dashboard":
-      // Exact 5-slot mobile bottom bar (DESIGN.md §3.1) sized to never truncate at 360px
+      if (base === "/account") return accountLinks;
+      // Exact 5-slot mobile bottom bar (DESIGN.md §3.2) sized to never truncate at 360px
       return [
         { id: "home", label: "Beranda", href: base || "/", icon: "home" },
         {
@@ -397,19 +512,20 @@ export function getMobileBottomTabs(
 export function getSecondaryDrawerLinks(
   surface: AdminSurface,
   basePath = "",
+  billingHref?: string,
 ): NavItem[] {
+  if (surface !== "dashboard" && surface !== "console") return [];
   const base = basePath.replace(/\/+$/, "");
+  if (base === "/account") return [];
+  // Use the same child routes as desktop so mobile cannot drift or bypass payer visibility.
+  const links = getSidebarNavItems(surface, { basePath: base, billingHref }).flatMap((item) =>
+    (item.children ?? []).map((child) => ({ ...child, icon: item.icon })),
+  );
   if (surface === "dashboard") {
-    return [
-      { id: "seo", label: "SEO & Redirect", href: `${base}/seo`, icon: "globe" },
-      { id: "insights", label: "Statistik", href: `${base}/insights`, icon: "activity" },
-      { id: "menus", label: "Menu Navigasi", href: `${base}/menus`, icon: "layout-grid" },
-      { id: "forms", label: "Formulir", href: `${base}/forms`, icon: "file-text" },
-      { id: "billing", label: "Langganan", href: `${base}/billing`, icon: "receipt" },
-      { id: "security", label: "Akun & Keamanan", href: "/account/security", icon: "shield-check" },
-    ];
+    links.push({ id: "profile", label: "Akun Saya", href: "/account", icon: "users" });
+    links.push({ id: "security", label: "Keamanan Akun", href: "/account/security", icon: "shield-check" });
   }
-  return [];
+  return links;
 }
 
 export function getQuickActions(
@@ -422,7 +538,7 @@ export function getQuickActions(
       { id: "new-page", label: "Buat Halaman Baru", href: `${base}/pages/new`, icon: "file-text" },
       { id: "new-post", label: "Tulis Artikel Baru", href: `${base}/posts/new`, icon: "newspaper" },
       { id: "new-offering", label: "Tambah Penawaran Baru", href: `${base}/catalog/new`, icon: "briefcase" },
-      { id: "domains", label: "Kelola Domain Kustom", href: `${base}/settings/domains`, icon: "globe" },
+      { id: "new-form", label: "Buat Formulir Baru", href: `${base}/forms/new`, icon: "layout-grid" },
     ];
   }
   if (surface === "console") {
@@ -430,6 +546,7 @@ export function getQuickActions(
       { id: "console-operators", label: "Kelola Operator Platform", href: "/console/operators", icon: "users" },
       { id: "console-incidents", label: "Pengumuman & Insiden", href: "/console/incidents", icon: "megaphone" },
       { id: "console-abuse", label: "Antrean Moderasi & Abuse", href: "/console/abuse", icon: "shield-check" },
+      { id: "console-billing", label: "Penagihan & Kupon", href: "/console/billing", icon: "receipt" },
     ];
   }
   return [];
