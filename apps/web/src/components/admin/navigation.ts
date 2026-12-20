@@ -209,6 +209,8 @@ export function getSidebarNavItems(
                 { id: "settings-domains", label: "Domain Kustom", href: `${base}/settings/domains` },
                 { id: "outlets", label: "Cabang & Gerai", href: `${base}/outlets` },
                 { id: "seo", label: "SEO & Visibilitas", href: `${base}/seo` },
+                { id: "seo-redirects", label: "Redirect SEO", href: `${base}/seo/redirects` },
+                { id: "seo-not-found", label: "Monitor 404", href: `${base}/seo/not-found` },
                 { id: "settings-analytics", label: "Analitik & GTM", href: `${base}/settings/analytics` },
                 { id: "settings-members", label: "Anggota Tim", href: `${base}/settings/members` },
                 ...(opts?.billingHref ? [{ id: "billing", label: "Langganan & Tagihan", href: opts.billingHref }] : []),

@@ -2,7 +2,7 @@
 
 > Layout (DEC-048): this file is the queue and stays under 50 KB. Each `### TASK-` record repeats the task's requirement and dependencies; the full contract (paths, invariants, verification) is in the linked `docs/tasks/` file. Read the record here, then its contract before starting.
 
-> Revision: 2026-11-22 (split into index + `docs/tasks/`, DEC-048; Merged PunyaSitus + CMSPRO under DEC-035; 100% Cloudflare D1 + `TenantStore` DO + Containers + `base-nova` UI under ADR-0009 & DEC-036). All tasks are pending; this is a planning queue, not a completion report.
+> Revision: 2026-12-21 (split into index + `docs/tasks/`, DEC-048; Merged PunyaSitus + CMSPRO under DEC-035; 100% Cloudflare D1 + `TenantStore` DO + Containers + `base-nova` UI under ADR-0009 & DEC-036; `TASK-062` pulled into v1.0 M2 + `B6` receipt billing profile adopted per DEC-049). All 110 / 110 roadmap tasks (`85` M1 + `25` M2) are complete in `## Done`; external staging/provider/legal gates (`EXT-01..EXT-10`) remain tracked in `STATUS.md` and `docs/operations/release-checklist.md`.
 > Preserves TASK-001 through TASK-022; missing foundations append from TASK-023.
 > Read AGENTS.md, PRD.md, PLAN.md and DESIGN.md before execution. Numeric order is not dependency order.
 
@@ -21,9 +21,9 @@
 
 ## Milestones
 
-- Goal (DEC-030, DEC-035): full product development; every v1 task ships in the first production release, gated by TASK-038 (only TASK-062 Redirect Manager is deferred to release 1.1 per DEC-035 C16). M1 and M2 are build phases in dependency order.
+- Goal (DEC-030, DEC-035, DEC-049): full product development; all 110 / 110 roadmap tasks (`85` M1 + `25` M2, including `TASK-062` SEO Redirects & 404 Monitor per DEC-049) ship in the first production release, gated by `TASK-038`. M1 and M2 are build phases in dependency order.
 - M1 (phase 1, core CMS, 6 themes, billing/receipts/coupons, marketing, forms, branches, YouTube, Google auth, AI/search visibility & abuse queue): every task marked `Milestone: M1` (incl. TASK-080..082, TASK-087..097, and TASK-102 `seo-ai-autopilot` free plugin), checkpointed by TASK-063.
-- M2 (phase 2, vertical modules, agency & affiliate channels, AI writing, MCP & security assurance): TASK-019 outlets, TASK-020 travel/Umrah, TASK-035 professional services, TASK-064 revision history, TASK-066 vertical presets, TASK-071 schedule fields, TASK-072 insights, TASK-073 Google review link, TASK-074 AI writing, TASK-075 MCP server, TASK-078 security assurance, TASK-079 vehicle showroom & credit table, TASK-083 agency portal, TASK-084..086 affiliate engine, TASK-098 plugin store & add-on billing, and TASK-099..101 official Frozen-Core plugins (`bio-links`, `wa-cs-rotator`, `wp-importer`, `lead-notifier`). TASK-038 is the production release gate over both phases.
+- M2 (phase 2, vertical modules, SEO redirects & 404 monitor, agency & affiliate channels, AI writing, MCP & security assurance): TASK-019 outlets, TASK-020 travel/Umrah, TASK-035 professional services, TASK-062 SEO redirects & 404 monitor (DEC-049), TASK-064 revision history, TASK-066 vertical presets, TASK-071 schedule fields, TASK-072 insights, TASK-073 Google review link, TASK-074 AI writing, TASK-075 MCP server, TASK-078 security assurance, TASK-079 vehicle showroom & credit table, TASK-083 agency portal, TASK-084..086 affiliate engine, TASK-098 plugin store & add-on billing, and TASK-099..101 official Frozen-Core plugins (`bio-links`, `wa-cs-rotator`, `wp-importer`, `lead-notifier`). TASK-038 is the production release gate over both phases.
 - Per-task browser evidence uses Chromium at 360 and 1440 px plus keyboard checks; 768 px, Firefox/WebKit and the full performance lab run in the release gates (TASK-063, TASK-038). Visual Contract widths in individual tasks are satisfied by this rule.
 
 ## Dependency entry points
@@ -32,7 +32,7 @@ After explicit development authorization, start TASK-023, then TASK-001 and TASK
 
 ## Ordered Development Waves (Topological Execution Plan)
 
-Task records below preserve stable IDs (`TASK-001`..`TASK-110`). Execute development strictly along these DAG waves (109 v1 tasks + 1 Release 1.1 deferred task):
+Task records below preserve stable IDs (`TASK-001`..`TASK-110`). All 110 / 110 v1.0 tasks (`85` M1 + `25` M2; zero deferred tasks per `DEC-049`) are complete along these DAG waves:
 
 | Wave | Phase | Focus | Tasks (runnable once their own `Depends On` complete) |
 |---|---|---|---|
@@ -43,15 +43,18 @@ Task records below preserve stable IDs (`TASK-001`..`TASK-110`). Execute develop
 | **Wave 4** | M1 | Console Foundations, Custom Domains, AutoLaris Billing, Lifecycle, Receipts & Coupons | `TASK-026`, `TASK-048`, `TASK-055`, `TASK-059`, `TASK-003`, `TASK-056`, `TASK-058`, `TASK-057`, `TASK-081`, `TASK-082`, `TASK-095` |
 | **Wave 5** | M1 | CMS Admin Screens, 6 Themes + Style Variants/Store, Plugin Runtime, Public Site, Forms, Branches, Marketing & Moderation | `TASK-033`, `TASK-018`, `TASK-021`, `TASK-034`, `TASK-036`, `TASK-044`, `TASK-060`, `TASK-087`, `TASK-097`, `TASK-022`, `TASK-039`, `TASK-040`, `TASK-041`, `TASK-042`, `TASK-043`, `TASK-046`, `TASK-052`, `TASK-061`, `TASK-068`, `TASK-070`, `TASK-091`, `TASK-092`, `TASK-047`, `TASK-053`, `TASK-069`, `TASK-076`, `TASK-080`, `TASK-088`, `TASK-093`, `TASK-094`, `TASK-096`, `TASK-054`, `TASK-065`, `TASK-102`, `TASK-103`, `TASK-104`, `TASK-106`, `TASK-107`, `TASK-108` |
 | **Wave 6** | **M1 Gate** | Phase 1 Integration Checkpoint (53 direct M1 leaf dependencies) | **`TASK-063`** |
-| **Wave 7** | M2 | Vertical Modules, Agency Portal, Affiliates, Plugin Store (`private_client`/`free`/`paid`), Seed Plugins, AI & MCP | `TASK-019`, `TASK-020`, `TASK-035`, `TASK-064`, `TASK-075`, `TASK-079`, `TASK-071`, `TASK-066`, `TASK-073`, `TASK-074`, `TASK-083`, `TASK-084`, `TASK-072`, `TASK-085`, `TASK-086`, `TASK-098`, `TASK-099`, `TASK-100`, `TASK-101`, `TASK-105`, `TASK-109`, `TASK-110` |
+| **Wave 7** | M2 | Vertical Modules, SEO Redirects & 404 Monitor (`DEC-049`), Agency Portal, Affiliates, Plugin Store (`private_client`/`free`/`paid`), Seed Plugins, AI & MCP | `TASK-019`, `TASK-020`, `TASK-035`, `TASK-062`, `TASK-064`, `TASK-075`, `TASK-079`, `TASK-071`, `TASK-066`, `TASK-073`, `TASK-074`, `TASK-083`, `TASK-084`, `TASK-072`, `TASK-085`, `TASK-086`, `TASK-098`, `TASK-099`, `TASK-100`, `TASK-101`, `TASK-105`, `TASK-109`, `TASK-110` |
 | **Wave 8** | **M2 Gate** | Pre-Launch Security Assurance (`ASVS L2` + `ZAP` + BOLA) & Full Production Release Gate | **`TASK-078`** -> **`TASK-038`** |
-| *Deferred* | *Release 1.1* | Owner Redirect Manager & 404 Monitor (`DEC-035 C16`) | *`TASK-062`* |
 
 ## In progress
 
 None.
 
 ## Pending
+
+None. All 110 / 110 roadmap tasks (`85` M1 + `25` M2, including `TASK-062` per `DEC-049`) are complete below under `## Done`.
+
+## Done
 
 **Wave 0 — Monorepo & Cloudflare `workerd` Bootstrap**
 
@@ -397,22 +400,15 @@ None.
 ### TASK-110: Monthly Owner Performance Report Email
 - **Requirement:** REQ-110 · R2 · M2 · contract [`wave-7b`](docs/tasks/wave-7b.md)
 - **Depends On:** TASK-030, TASK-072, TASK-077
+### TASK-062: SEO Redirects and 404 Monitor
+- **Requirement:** REQ-067 · R3 · M2 · contract [`wave-7b`](docs/tasks/wave-7b.md)
+- **Depends On:** TASK-024, TASK-027, TASK-032, TASK-036, TASK-051
 
 **Wave 8 — Pre-Launch Security Assurance (`ASVS L2` + `ZAP` + BOLA) & Full Production Release Gate**
 
 ### TASK-038: Full Production Release Gate (M1 + M2)
 - **Requirement:** REQ-041 · R3 · M2 · contract [`wave-8`](docs/tasks/wave-8.md)
-- **Depends On:** TASK-063, TASK-019, TASK-020, TASK-035, TASK-064, TASK-065, TASK-066, TASK-071, TASK-072, TASK-073, TASK-074, TASK-075, TASK-078, TASK-079, TASK-083, TASK-084, TASK-085, TASK-086, TASK-098, TASK-099, TASK-100, TASK-101, TASK-105, TASK-109, TASK-110
+- **Depends On:** TASK-063, TASK-019, TASK-020, TASK-035, TASK-062, TASK-064, TASK-065, TASK-066, TASK-071, TASK-072, TASK-073, TASK-074, TASK-075, TASK-078, TASK-079, TASK-083, TASK-084, TASK-085, TASK-086, TASK-098, TASK-099, TASK-100, TASK-101, TASK-105, TASK-109, TASK-110
 ### TASK-078: Pre-Launch Security Assurance (ASVS L2, ZAP, Cross-Tenant)
 - **Requirement:** REQ-078 · R3 · M2 · contract [`wave-8`](docs/tasks/wave-8.md)
-- **Depends On:** TASK-063, TASK-067, TASK-075, TASK-076, TASK-077, TASK-079, TASK-083, TASK-084, TASK-085, TASK-086, TASK-098, TASK-099, TASK-100, TASK-101, TASK-102, TASK-103, TASK-107, TASK-109
-
-**Deferred to release 1.1**
-
-### TASK-062: SEO Redirects and 404 Monitor
-- **Requirement:** REQ-067 · R3 · Release 1.1 (deferred per DEC-035 C16; excluded from TASK-063 and TASK-038) · contract [`release-1.1`](docs/tasks/release-1.1.md)
-- **Depends On:** TASK-024, TASK-027, TASK-032, TASK-036, TASK-051
-
-## Done
-
-None yet. A finished task leaves `## Pending`, its contract moves to `docs/archive/TASKS-<date>.md`, and one line is added here.
+- **Depends On:** TASK-063, TASK-062, TASK-067, TASK-075, TASK-076, TASK-077, TASK-079, TASK-083, TASK-084, TASK-085, TASK-086, TASK-098, TASK-099, TASK-100, TASK-101, TASK-102, TASK-103, TASK-107, TASK-109

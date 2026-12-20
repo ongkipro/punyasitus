@@ -581,13 +581,18 @@ export async function issueAndDeliverSettlementReceipt(
   const platformDomain = params.platformDomain?.trim() || "punyasitus.com";
   const ctx = await loadSettlementReceiptSourceContext(params.db, params.settlementId);
 
-  const buildPdfInput = (receiptNumber: string): ReceiptPdfInput => ({
+  const buildPdfInput = (
+    receiptNumber: string,
+    snapshot?: { readonly billingCompanyName: string | null; readonly billingNpwp: string | null },
+  ): ReceiptPdfInput => ({
     documentKind: "receipt",
     receiptNumber,
     issuedAtMs: ctx.settledAtMs,
     payerKind: ctx.payerKind,
     payerName: ctx.payerName,
     payerEmail: ctx.payerEmail,
+    payerCompanyName: snapshot ? snapshot.billingCompanyName : ctx.billingCompanyName,
+    payerNpwp: snapshot ? snapshot.billingNpwp : ctx.billingNpwp,
     tenantName: ctx.tenantName,
     tenantHandle: ctx.tenantHandle,
     obligationId: ctx.obligationId,
@@ -613,6 +618,8 @@ export async function issueAndDeliverSettlementReceipt(
     refundId: null,
     linkedReceiptId: null,
     payerUserId: ctx.payerUserId,
+    billingCompanyName: ctx.billingCompanyName,
+    billingNpwp: ctx.billingNpwp,
     baseAmountIdr: ctx.baseAmountIdr,
     discountAmountIdr: ctx.discountAmountIdr,
     channelFeeIdr: ctx.channelFeeIdr,
@@ -633,7 +640,12 @@ export async function issueAndDeliverSettlementReceipt(
     if (existingR2) {
       pdfBytes = existingR2;
     } else {
-      const regenerated = await generateReceiptPdf(buildPdfInput(allocated.receipt.receiptNumber));
+      const regenerated = await generateReceiptPdf(
+        buildPdfInput(allocated.receipt.receiptNumber, {
+          billingCompanyName: allocated.receipt.billingCompanyName,
+          billingNpwp: allocated.receipt.billingNpwp,
+        }),
+      );
       pdfBytes = regenerated.bytes;
     }
   }
@@ -715,13 +727,18 @@ export async function issueAndDeliverRefundCreditNote(
   const platformDomain = params.platformDomain?.trim() || "punyasitus.com";
   const ctx = await loadRefundCreditNoteSourceContext(params.db, params.refundId);
 
-  const buildPdfInput = (receiptNumber: string): ReceiptPdfInput => ({
+  const buildPdfInput = (
+    receiptNumber: string,
+    snapshot?: { readonly billingCompanyName: string | null; readonly billingNpwp: string | null },
+  ): ReceiptPdfInput => ({
     documentKind: "credit_note",
     receiptNumber,
     issuedAtMs: ctx.refundedAtMs,
     payerKind: ctx.payerKind,
     payerName: ctx.payerName,
     payerEmail: ctx.payerEmail,
+    payerCompanyName: snapshot ? snapshot.billingCompanyName : ctx.billingCompanyName,
+    payerNpwp: snapshot ? snapshot.billingNpwp : ctx.billingNpwp,
     tenantName: ctx.tenantName,
     tenantHandle: ctx.tenantHandle,
     obligationId: ctx.obligationId,
@@ -748,6 +765,8 @@ export async function issueAndDeliverRefundCreditNote(
     refundId: ctx.refundId,
     linkedReceiptId: ctx.linkedReceiptId,
     payerUserId: ctx.payerUserId,
+    billingCompanyName: ctx.billingCompanyName,
+    billingNpwp: ctx.billingNpwp,
     baseAmountIdr: ctx.baseAmountIdr,
     discountAmountIdr: ctx.discountAmountIdr,
     channelFeeIdr: ctx.channelFeeIdr,
@@ -768,7 +787,12 @@ export async function issueAndDeliverRefundCreditNote(
     if (existingR2) {
       pdfBytes = existingR2;
     } else {
-      const regenerated = await generateReceiptPdf(buildPdfInput(allocated.receipt.receiptNumber));
+      const regenerated = await generateReceiptPdf(
+        buildPdfInput(allocated.receipt.receiptNumber, {
+          billingCompanyName: allocated.receipt.billingCompanyName,
+          billingNpwp: allocated.receipt.billingNpwp,
+        }),
+      );
       pdfBytes = regenerated.bytes;
     }
   }

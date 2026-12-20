@@ -22,23 +22,23 @@ import {
 const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
 
 describe("TASK-038 Full Production Release Gate (M1 + M2) — Unit & Contract Invariants", () => {
-  it("passes the full 109-task M1 + M2 static & contract release gate against the repository", () => {
+  it("passes the full 110-task M1 + M2 static & contract release gate against the repository", () => {
     const report = runReleaseGate(REPO_ROOT);
 
     expect(report.ok, JSON.stringify(report.checks, null, 2)).toBe(true);
     expect(report.task).toBe("TASK-038");
     expect(report.requirement).toBe("REQ-041");
     expect(report.checks.taskCoverage.ok).toBe(true);
-    expect(report.checks.taskCoverage.totalReleaseTasks).toBe(109);
+    expect(report.checks.taskCoverage.totalReleaseTasks).toBe(110);
     expect(report.checks.taskCoverage.m1Count).toBe(85);
-    expect(report.checks.taskCoverage.m2Wave7Count).toBe(22);
+    expect(report.checks.taskCoverage.m2Wave7Count).toBe(23);
     expect(report.checks.taskCoverage.m2Wave8Count).toBe(2);
-    expect(report.checks.taskCoverage.deferredRelease11Ids).toEqual(["TASK-062"]);
-    expect(report.checks.taskCoverage.verifiedTaskDirsCount).toBe(109);
+    expect(report.checks.taskCoverage.deferredRelease11Ids).toEqual([]);
+    expect(report.checks.taskCoverage.verifiedTaskDirsCount).toBe(110);
 
     expect(report.checks.migrations.ok).toBe(true);
-    expect(report.checks.migrations.platform.maxVersion).toBeGreaterThanOrEqual(33);
-    expect(report.checks.migrations.tenant.maxVersion).toBeGreaterThanOrEqual(24);
+    expect(report.checks.migrations.platform.maxVersion).toBeGreaterThanOrEqual(34);
+    expect(report.checks.migrations.tenant.maxVersion).toBeGreaterThanOrEqual(25);
 
     expect(report.checks.officialPlugins.ok).toBe(true);
     expect(report.checks.officialPlugins.registeredCount).toBe(5);
@@ -62,8 +62,8 @@ describe("TASK-038 Full Production Release Gate (M1 + M2) — Unit & Contract In
 
     expect(RELEASE_EXTERNAL_GATES).toHaveLength(10);
     expect(RELEASE_EXTERNAL_GATES.every((g) => g.status.startsWith("UNVERIFIED"))).toBe(true);
-    expect(FULL_RELEASE_TASK_IDS).toHaveLength(109);
-    expect(FULL_RELEASE_TASK_IDS).not.toContain("TASK-062");
+    expect(FULL_RELEASE_TASK_IDS).toHaveLength(110);
+    expect(FULL_RELEASE_TASK_IDS).toContain("TASK-062");
   });
 
   it("validates RELEASE.md against release-manifest and rollback-check CLI parsers (M1 and M3)", () => {
@@ -244,7 +244,7 @@ describe("TASK-038 Full Production Release Gate (M1 + M2) — Unit & Contract In
     );
     expect(checklist).toContain("TASK-038");
     expect(checklist).toContain("TASK-078");
-    expect(checklist).toContain("109 / 110");
+    expect(checklist).toContain("110 / 110");
     expect(checklist).toContain("DEC-022");
     expect(checklist).toContain("FIELD_DATA_ONLY_CRUX_RUM_28D");
     for (let i = 1; i <= 6; i += 1) {
@@ -255,9 +255,9 @@ describe("TASK-038 Full Production Release Gate (M1 + M2) — Unit & Contract In
     }
 
     const arch = fs.readFileSync(path.join(REPO_ROOT, "ARCHITECTURE.md"), "utf8");
-    expect(arch).toContain("109 / 110");
-    expect(arch).toContain("0001..0033");
-    expect(arch).toContain("0001..0024");
+    expect(arch).toContain("110 / 110");
+    expect(arch).toContain("0001..0034");
+    expect(arch).toContain("0001..0025");
     expect(arch).toContain("seo-ai-autopilot");
     expect(arch).toContain("bio-links");
     expect(arch).toContain("wa-cs-rotator");

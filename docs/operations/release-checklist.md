@@ -2,7 +2,7 @@
 
 > **Release Boundary (`DEC-030`):**
 > - **Phase 1 Checkpoint (`TASK-063`):** Validated Wave 0–Wave 6 (**85 / 85 M1 tasks**) and was explicitly **NOT a production release**.
-> - **Full M1 + M2 Production Release Gate (`TASK-038` + `TASK-078`, `REQ-041`):** Validates the complete **109 / 110 roadmap scope** (`85` M1 + `22` Wave 7 M2 + `2` Wave 8 security & release gates; `TASK-062` explicitly deferred to Release 1.1 per `DEC-035 C16`) with `RELEASE.md` (`punyasitus-v1.0.0-rc1`, `Status: READY`), executed isolated backup/restore + `DEC-022` tombstone replay drill, PLAN §9 5-run mobile performance lab, and hardened multi-browser CI workflow (`.github/workflows/release-gate.yml`).
+> - **Full M1 + M2 Production Release Gate (`TASK-038` + `TASK-078`, `REQ-041`):** Validates the complete **110 / 110 roadmap scope** (`85` M1 + `23` Wave 7 M2 incl. `TASK-062` + `2` Wave 8 security & release gates + `B6` optional receipt billing profile per `DEC-049`) with `RELEASE.md` (`punyasitus-v1.0.0-rc1`, `Status: READY`), executed isolated backup/restore + `DEC-022` tombstone replay drill, PLAN §9 5-run mobile performance lab, and hardened multi-browser CI workflow (`.github/workflows/release-gate.yml`).
 > - **External Authorization Boundary:** Live Cloudflare deploys, remote D1/R2 mutations, DNS changes, and external provider/legal sign-offs (`EXT-01`..`EXT-10`) remain **`UNVERIFIED — REQUIRES EXTERNAL AUTHORIZATION`**. All 6 local security reopen findings (`SEC-001`..`SEC-006`) and ALL 8 M1 integration follow-ups (`M1-FU-01`..`M1-FU-08`) are now **`RESOLVED_VERIFIED`**.
 
 - **Contract Authorities:** `PRD.md` (`REQ-040`, `REQ-041`, `REQ-042`, `REQ-078`), `PLAN.md` (§1, §8, §9, §12), `DECISIONS.md` (`DEC-022`, `DEC-030`, `DEC-032`, `DEC-035`, `DEC-036`, `DEC-037`, `DEC-038`, `DEC-042`, `DEC-047`), `RELEASE.md`, `TASKS.md`
@@ -10,7 +10,7 @@
 
 ---
 
-## 1. Full M1 + M2 Scope vs. Release 1.1 Deferral (`109 / 110` Tasks)
+## 1. Full M1 + M2 Scope (`110 / 110` Tasks — `DEC-049`)
 
 | Wave | Milestone | Focus | Count | Task IDs |
 |---|---|---|---:|---|
@@ -21,9 +21,9 @@
 | **Wave 4** | M1 | Console Foundations, Custom Domains, AutoLaris Billing, Lifecycle, Receipts & Coupons | 11 | `TASK-003`, `TASK-026`, `TASK-048`, `TASK-055`, `TASK-056`, `TASK-057`, `TASK-058`, `TASK-059`, `TASK-081`, `TASK-082`, `TASK-095` |
 | **Wave 5** | M1 | CMS Admin Screens, 6 Themes + Style Variants/Store, Plugin Runtime, Public Site, Forms, Branches, Marketing & Moderation | 39 | `TASK-018`, `TASK-021`, `TASK-022`, `TASK-033`, `TASK-034`, `TASK-036`, `TASK-039`, `TASK-040`, `TASK-041`, `TASK-042`, `TASK-043`, `TASK-044`, `TASK-046`, `TASK-047`, `TASK-052`, `TASK-053`, `TASK-054`, `TASK-060`, `TASK-061`, `TASK-065`, `TASK-068`, `TASK-069`, `TASK-070`, `TASK-076`, `TASK-080`, `TASK-087`, `TASK-088`, `TASK-091`, `TASK-092`, `TASK-093`, `TASK-094`, `TASK-096`, `TASK-097`, `TASK-102`, `TASK-103`, `TASK-104`, `TASK-106`, `TASK-107`, `TASK-108` |
 | **Wave 6** | M1 | Phase 1 Integration Checkpoint (M1 Gate) | 1 | `TASK-063` |
-| **Wave 7** | M2 | M2 Verticals (`/gerai`, `/tour`, `/kendaraan`, Professional Services, Presets), AI Writing & Onboarding, Insights, Revisions, Monthly Reports, MCP OAuth 2.1, Agency Portal, Affiliate Program, Plugin Store & 4 Additional Seed Plugins | 22 | `TASK-019`, `TASK-020`, `TASK-035`, `TASK-064`, `TASK-066`, `TASK-071`, `TASK-072`, `TASK-073`, `TASK-074`, `TASK-075`, `TASK-079`, `TASK-083`, `TASK-084`, `TASK-085`, `TASK-086`, `TASK-098`, `TASK-099`, `TASK-100`, `TASK-101`, `TASK-105`, `TASK-109`, `TASK-110` |
+| **Wave 7** | M2 | M2 Verticals (`/gerai`, `/tour`, `/kendaraan`, Professional Services, Presets), SEO Redirects & 404 Monitor (`TASK-062`, `DEC-049`), AI Writing & Onboarding, Insights, Revisions, Monthly Reports, MCP OAuth 2.1, Agency Portal, Affiliate Program, Plugin Store & 4 Additional Seed Plugins | 23 | `TASK-019`, `TASK-020`, `TASK-035`, `TASK-062`, `TASK-064`, `TASK-066`, `TASK-071`, `TASK-072`, `TASK-073`, `TASK-074`, `TASK-075`, `TASK-079`, `TASK-083`, `TASK-084`, `TASK-085`, `TASK-086`, `TASK-098`, `TASK-099`, `TASK-100`, `TASK-101`, `TASK-105`, `TASK-109`, `TASK-110` |
 | **Wave 8** | M2 | Pre-Launch Security Assurance (`ASVS L2` + `ZAP` + BOLA) & Full Production Release Gate | 2 | `TASK-078`, `TASK-038` |
-| **Total Release Scope** | **M1 + M2** | **100% of v1.0 Production Scope** | **109 / 110** | `TASK-062` (Owner Redirect Manager & 404 Monitor) explicitly deferred to Release 1.1 per `DEC-035 C16` |
+| **Total Release Scope** | **M1 + M2** | **100% of v1.0 Production Scope (Zero Deferred Tasks)** | **110 / 110** | Includes `TASK-062` + `B6` optional receipt company name & NPWP per `DEC-049` |
 
 ---
 

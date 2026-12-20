@@ -2717,6 +2717,55 @@
         ],
         "type": "object"
       },
+      "FormerSlugRedirect": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAtMs": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "namespace": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "readOnly": {
+            "const": true,
+            "type": "boolean"
+          },
+          "resourceId": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "resourceTitle": {
+            "type": "string"
+          },
+          "sourcePath": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "statusCode": {
+            "const": 308,
+            "type": "number"
+          },
+          "targetPath": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace",
+          "resourceId",
+          "resourceTitle",
+          "sourcePath",
+          "targetPath",
+          "statusCode",
+          "readOnly",
+          "createdAtMs"
+        ],
+        "type": "object"
+      },
       "GenericExtensionPayload": {
         "additionalProperties": {},
         "description": "Structured JSON request payload validated by the owning endpoint handler.",
@@ -3470,6 +3519,106 @@
           "dismissed"
         ],
         "type": "string"
+      },
+      "NotFoundDismissRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "NotFoundDismissResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "dismissed": {
+            "type": "boolean"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "dismissed",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "NotFoundMonitorListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "distinctPathsCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "entries": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "daysSeen": {
+                  "maximum": 9007199254740991,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "hasManualRedirect": {
+                  "type": "boolean"
+                },
+                "lastSeenAtMs": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "path": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "totalHits": {
+                  "maximum": 9007199254740991,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "path",
+                "totalHits",
+                "daysSeen",
+                "lastSeenAtMs",
+                "hasManualRedirect"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "maxPaths": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "retentionDays": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "retentionDays",
+          "maxPaths",
+          "distinctPathsCount",
+          "requestId"
+        ],
+        "type": "object"
       },
       "ObligationCreateRequest": {
         "additionalProperties": false,
@@ -7216,6 +7365,481 @@
         ],
         "type": "object"
       },
+      "RedirectCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sourcePath": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "statusCode": {
+            "anyOf": [
+              {
+                "const": 301,
+                "type": "number"
+              },
+              {
+                "const": 308,
+                "type": "number"
+              }
+            ]
+          },
+          "targetKind": {
+            "enum": [
+              "path",
+              "page",
+              "post",
+              "offering"
+            ],
+            "type": "string"
+          },
+          "targetPath": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "targetResourceId": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sourcePath",
+          "targetPath"
+        ],
+        "type": "object"
+      },
+      "RedirectCsvImportRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "csvText": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "preview",
+              "commit"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "csvText"
+        ],
+        "type": "object"
+      },
+      "RedirectCsvImportResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cacheVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "flattenedCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "importedCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "preview",
+              "commit"
+            ],
+            "type": "string"
+          },
+          "preview": {
+            "additionalProperties": false,
+            "properties": {
+              "currentManualCount": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "flattenedCount": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "invalidCount": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxRedirects": {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              "rows": {
+                "items": {
+                  "additionalProperties": {},
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "totalRows": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "validCount": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "wouldExceedCap": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "totalRows",
+              "validCount",
+              "flattenedCount",
+              "invalidCount",
+              "currentManualCount",
+              "maxRedirects",
+              "wouldExceedCap",
+              "rows"
+            ],
+            "type": "object"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "skippedInvalidCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "preview",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RedirectDeleteResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cacheVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "deleted": {
+            "$ref": "#/components/schemas/RedirectRule"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted",
+          "cacheVersion",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RedirectListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "formerSlugs": {
+            "items": {
+              "$ref": "#/components/schemas/FormerSlugRedirect"
+            },
+            "type": "array"
+          },
+          "quota": {
+            "additionalProperties": false,
+            "properties": {
+              "max": {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              "remaining": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "used": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "used",
+              "max",
+              "remaining"
+            ],
+            "type": "object"
+          },
+          "redirects": {
+            "items": {
+              "$ref": "#/components/schemas/RedirectRule"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "groupLabel": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "path",
+                    "page",
+                    "post",
+                    "offering"
+                  ],
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "path": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "resourceId": {
+                  "anyOf": [
+                    {
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "resourceId",
+                "label",
+                "path",
+                "groupLabel"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "redirects",
+          "formerSlugs",
+          "targets",
+          "quota",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RedirectMutationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cacheVersion": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "flattenedFromTarget": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "incomingRewritesCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "redirect": {
+            "$ref": "#/components/schemas/RedirectRule"
+          },
+          "requestId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "redirect",
+          "flattenedFromTarget",
+          "incomingRewritesCount",
+          "cacheVersion",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "RedirectRule": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAtMs": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "hitCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "sourcePath": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "statusCode": {
+            "anyOf": [
+              {
+                "const": 301,
+                "type": "number"
+              },
+              {
+                "const": 308,
+                "type": "number"
+              }
+            ]
+          },
+          "targetKind": {
+            "enum": [
+              "path",
+              "page",
+              "post",
+              "offering"
+            ],
+            "type": "string"
+          },
+          "targetPath": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "targetResourceId": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updatedAtMs": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "version": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "sourcePath",
+          "targetPath",
+          "targetKind",
+          "targetResourceId",
+          "statusCode",
+          "hitCount",
+          "version",
+          "createdAtMs",
+          "updatedAtMs"
+        ],
+        "type": "object"
+      },
+      "RedirectUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "sourcePath": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "statusCode": {
+            "anyOf": [
+              {
+                "const": 301,
+                "type": "number"
+              },
+              {
+                "const": 308,
+                "type": "number"
+              }
+            ]
+          },
+          "targetKind": {
+            "enum": [
+              "path",
+              "page",
+              "post",
+              "offering"
+            ],
+            "type": "string"
+          },
+          "targetPath": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "targetResourceId": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sourcePath",
+          "targetPath",
+          "version"
+        ],
+        "type": "object"
+      },
       "ResetPasswordConfirm": {
         "additionalProperties": false,
         "description": "Confirm single-use password reset token with a new password.",
@@ -8172,6 +8796,132 @@
           "version": {
             "description": "Optimistic concurrency control version integer (PLAN §5).",
             "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "TenantBillingProfileResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "additionalProperties": false,
+            "properties": {
+              "billingAddress": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "companyName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "npwp": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "npwpFormatted": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tenantId": {
+                "type": "string"
+              },
+              "updatedAtMs": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "updatedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "version": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "tenantId",
+              "companyName",
+              "npwp",
+              "npwpFormatted",
+              "billingAddress",
+              "version",
+              "updatedBy",
+              "updatedAtMs"
+            ],
+            "type": "object"
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "TenantBillingProfileUpdateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "billingAddress": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "companyName": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "npwp": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
           }
@@ -15582,6 +16332,144 @@
         "x-surface": "app"
       }
     },
+    "/api/tenants/{tenantId}/billing/profile": {
+      "get": {
+        "operationId": "tenantGetBillingProfile",
+        "parameters": [
+          {
+            "description": "Immutable tenant handle selector (3-40 lowercase chars, PLAN §6 & §7.1). Selector only; never authorization.",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "description": "Immutable lowercase tenant handle (3-40 chars) used in admin URLs and *.situsku.click.",
+              "examples": [
+                "alpha-studio"
+              ],
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantBillingProfileResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "Read optional receipt bookkeeping profile (company name, NPWP 15/16 digit, billing address)",
+        "tags": [
+          "Billing"
+        ],
+        "x-required-permission": "billing:read",
+        "x-required-roles": [
+          "owner",
+          "agency_admin"
+        ],
+        "x-surface": "app"
+      },
+      "patch": {
+        "operationId": "tenantUpdateBillingProfile",
+        "parameters": [
+          {
+            "description": "Immutable tenant handle selector (3-40 lowercase chars, PLAN §6 & §7.1). Selector only; never authorization.",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "description": "Immutable lowercase tenant handle (3-40 chars) used in admin URLs and *.situsku.click.",
+              "examples": [
+                "alpha-studio"
+              ],
+              "maxLength": 40,
+              "minLength": 3,
+              "pattern": "^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantBillingProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantBillingProfileResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "Save optional receipt bookkeeping profile for future non-PKP PDF receipts",
+        "tags": [
+          "Billing"
+        ],
+        "x-required-permission": "billing:pay",
+        "x-required-roles": [
+          "owner",
+          "agency_admin"
+        ],
+        "x-surface": "app"
+      }
+    },
     "/api/tenants/{tenantId}/billing/receipts": {
       "get": {
         "operationId": "tenantListBillingReceipts",
@@ -20729,6 +21617,121 @@
         "x-surface": "app"
       }
     },
+    "/api/tenants/{tenantId}/not-found": {
+      "delete": {
+        "operationId": "dismissTenantNotFoundPath",
+        "parameters": [
+          {
+            "description": "Tenant ULID or handle selector (authorized against live PLATFORM_DB membership).",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotFoundDismissRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDismissResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "Dismiss a normalized 404 path from the monitor list (Owner/Admin only).",
+        "tags": [
+          "CMS"
+        ],
+        "x-required-roles": [
+          "owner",
+          "admin"
+        ],
+        "x-surface": "app"
+      },
+      "get": {
+        "operationId": "listTenantNotFoundMonitor",
+        "parameters": [
+          {
+            "description": "Tenant ULID or handle selector (authorized against live PLATFORM_DB membership).",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundMonitorListResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "List privacy-preserving aggregated 404 paths over the last 30 days (cap 200; Owner/Admin only).",
+        "tags": [
+          "CMS"
+        ],
+        "x-required-roles": [
+          "owner",
+          "admin"
+        ],
+        "x-surface": "app"
+      }
+    },
     "/api/tenants/{tenantId}/outlets": {
       "get": {
         "operationId": "tenantListOutlets",
@@ -25001,6 +26004,332 @@
           "owner",
           "admin",
           "editor"
+        ],
+        "x-surface": "app"
+      }
+    },
+    "/api/tenants/{tenantId}/redirects": {
+      "get": {
+        "operationId": "listTenantSeoRedirects",
+        "parameters": [
+          {
+            "description": "Tenant ULID or handle selector (authorized against live PLATFORM_DB membership).",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectListResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "List manual SEO redirects, read-only former-slug 308s, and internal target options (Owner/Admin only).",
+        "tags": [
+          "CMS"
+        ],
+        "x-required-roles": [
+          "owner",
+          "admin"
+        ],
+        "x-surface": "app"
+      },
+      "post": {
+        "operationId": "createTenantSeoRedirect",
+        "parameters": [
+          {
+            "description": "Tenant ULID or handle selector (authorized against live PLATFORM_DB membership).",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedirectCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectMutationResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "Create a bounded same-host 301/308 redirect rule with loop check and 1-hop flattening (Owner/Admin only).",
+        "tags": [
+          "CMS"
+        ],
+        "x-required-roles": [
+          "owner",
+          "admin"
+        ],
+        "x-surface": "app"
+      }
+    },
+    "/api/tenants/{tenantId}/redirects/import": {
+      "post": {
+        "operationId": "importTenantSeoRedirectsCsv",
+        "parameters": [
+          {
+            "description": "Tenant ULID or handle selector (authorized against live PLATFORM_DB membership).",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedirectCsvImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectCsvImportResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "Preview or commit CSV bulk migration redirects (source,target[,status]; Owner/Admin only).",
+        "tags": [
+          "CMS"
+        ],
+        "x-required-roles": [
+          "owner",
+          "admin"
+        ],
+        "x-surface": "app"
+      }
+    },
+    "/api/tenants/{tenantId}/redirects/{redirectId}": {
+      "delete": {
+        "operationId": "deleteTenantSeoRedirect",
+        "parameters": [
+          {
+            "description": "Tenant ULID or handle selector (authorized against live PLATFORM_DB membership).",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Positive integer identifier of the manual redirect rule.",
+            "in": "path",
+            "name": "redirectId",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectDeleteResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "Delete a manual SEO redirect rule and bump tenant cache revision (Owner/Admin only).",
+        "tags": [
+          "CMS"
+        ],
+        "x-required-roles": [
+          "owner",
+          "admin"
+        ],
+        "x-surface": "app"
+      },
+      "patch": {
+        "operationId": "updateTenantSeoRedirect",
+        "parameters": [
+          {
+            "description": "Tenant ULID or handle selector (authorized against live PLATFORM_DB membership).",
+            "in": "path",
+            "name": "tenantId",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Positive integer identifier of the manual redirect rule.",
+            "in": "path",
+            "name": "redirectId",
+            "required": true,
+            "schema": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedirectUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectMutationResponse"
+                }
+              }
+            },
+            "description": "Operation succeeded."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        },
+        "security": [
+          {
+            "appSessionCookie": []
+          }
+        ],
+        "summary": "Update an existing manual SEO redirect rule with optimistic concurrency version (Owner/Admin only).",
+        "tags": [
+          "CMS"
+        ],
+        "x-required-roles": [
+          "owner",
+          "admin"
         ],
         "x-surface": "app"
       }

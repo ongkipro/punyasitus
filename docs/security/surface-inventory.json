@@ -2,7 +2,7 @@
   "schemaVersion": "1.0",
   "generatedBy": "scripts/security/enumerate-surfaces.mjs",
   "summary": {
-    "totalRoutes": 375,
+    "totalRoutes": 382,
     "countsByCategory": {
       "public_tenant_route": 26,
       "mcp_oauth": 8,
@@ -16,9 +16,9 @@
       "console_api": 54,
       "onboarding_api": 6,
       "plugin_webhook": 1,
-      "tenant_api": 141,
+      "tenant_api": 146,
       "console_page": 21,
-      "tenant_dashboard_page": 57,
+      "tenant_dashboard_page": 59,
       "public_marketing_route": 10
     },
     "mcpAllowedToolCount": 16,
@@ -1488,6 +1488,19 @@
       "authModel": "session_tenant_member_rbac"
     },
     {
+      "route": "/api/tenants/[tenantId]/billing/profile",
+      "file": "apps/web/src/pages/api/tenants/[tenantId]/billing/profile.ts",
+      "kind": "endpoint",
+      "methods": [
+        "GET",
+        "PATCH"
+      ],
+      "category": "tenant_api",
+      "tenantScoped": true,
+      "expectedHost": "app",
+      "authModel": "session_tenant_member_rbac"
+    },
+    {
       "route": "/api/tenants/[tenantId]/billing/receipts",
       "file": "apps/web/src/pages/api/tenants/[tenantId]/billing/receipts/index.ts",
       "kind": "endpoint",
@@ -2150,6 +2163,19 @@
       "authModel": "session_tenant_member_rbac"
     },
     {
+      "route": "/api/tenants/[tenantId]/not-found",
+      "file": "apps/web/src/pages/api/tenants/[tenantId]/not-found/index.ts",
+      "kind": "endpoint",
+      "methods": [
+        "DELETE",
+        "GET"
+      ],
+      "category": "tenant_api",
+      "tenantScoped": true,
+      "expectedHost": "app",
+      "authModel": "session_tenant_member_rbac"
+    },
+    {
       "route": "/api/tenants/[tenantId]/outlets",
       "file": "apps/web/src/pages/api/tenants/[tenantId]/outlets/index.ts",
       "kind": "endpoint",
@@ -2623,6 +2649,44 @@
       "kind": "endpoint",
       "methods": [
         "ALL"
+      ],
+      "category": "tenant_api",
+      "tenantScoped": true,
+      "expectedHost": "app",
+      "authModel": "session_tenant_member_rbac"
+    },
+    {
+      "route": "/api/tenants/[tenantId]/redirects",
+      "file": "apps/web/src/pages/api/tenants/[tenantId]/redirects/index.ts",
+      "kind": "endpoint",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "category": "tenant_api",
+      "tenantScoped": true,
+      "expectedHost": "app",
+      "authModel": "session_tenant_member_rbac"
+    },
+    {
+      "route": "/api/tenants/[tenantId]/redirects/[redirectId]",
+      "file": "apps/web/src/pages/api/tenants/[tenantId]/redirects/[redirectId].ts",
+      "kind": "endpoint",
+      "methods": [
+        "DELETE",
+        "PATCH"
+      ],
+      "category": "tenant_api",
+      "tenantScoped": true,
+      "expectedHost": "app",
+      "authModel": "session_tenant_member_rbac"
+    },
+    {
+      "route": "/api/tenants/[tenantId]/redirects/import",
+      "file": "apps/web/src/pages/api/tenants/[tenantId]/redirects/import.ts",
+      "kind": "endpoint",
+      "methods": [
+        "POST"
       ],
       "category": "tenant_api",
       "tenantScoped": true,
@@ -3894,6 +3958,30 @@
       "tenantScoped": true,
       "expectedHost": "app",
       "authModel": "session_tenant_member_rbac"
+    },
+    {
+      "route": "/dashboard/[handle]/seo/not-found",
+      "file": "apps/web/src/pages/dashboard/[handle]/seo/not-found/index.astro",
+      "kind": "page",
+      "methods": [
+        "GET"
+      ],
+      "category": "tenant_dashboard_page",
+      "tenantScoped": true,
+      "expectedHost": "app",
+      "authModel": "session_tenant_member"
+    },
+    {
+      "route": "/dashboard/[handle]/seo/redirects",
+      "file": "apps/web/src/pages/dashboard/[handle]/seo/redirects/index.astro",
+      "kind": "page",
+      "methods": [
+        "GET"
+      ],
+      "category": "tenant_dashboard_page",
+      "tenantScoped": true,
+      "expectedHost": "app",
+      "authModel": "session_tenant_member"
     },
     {
       "route": "/dashboard/[handle]/service-status",

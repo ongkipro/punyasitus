@@ -31,6 +31,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -145,6 +146,89 @@ export function OwnerBillingPanel({
     readonly message: string;
   } | null>(null);
   const [hasReturnClaim, setHasReturnClaim] = React.useState<boolean>(initialReturnClaim);
+
+  // Optional receipt bookkeeping profile state (B6, DEC-049, REQ-081)
+  const [bpCompanyName, setBpCompanyName] = React.useState<string>("");
+  const [bpNpwp, setBpNpwp] = React.useState<string>("");
+  const [bpAddress, setBpAddress] = React.useState<string>("");
+  const [bpVersion, setBpVersion] = React.useState<number>(0);
+  const [bpSaving, setBpSaving] = React.useState<boolean>(false);
+  const [bpMessage, setBpMessage] = React.useState<string | null>(null);
+  const [bpError, setBpError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch(`/api/tenants/${encodeURIComponent(tenantId)}/billing/profile`, {
+      credentials: "same-origin",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((raw) => {
+        const data = raw as {
+          profile?: {
+            companyName?: string | null;
+            npwpFormatted?: string | null;
+            npwp?: string | null;
+            billingAddress?: string | null;
+            version?: number;
+          };
+        } | null;
+        if (!active || !data?.profile) return;
+        setBpCompanyName(data.profile.companyName ?? "");
+        setBpNpwp(data.profile.npwpFormatted ?? data.profile.npwp ?? "");
+        setBpAddress(data.profile.billingAddress ?? "");
+        setBpVersion(typeof data.profile.version === "number" ? data.profile.version : 0);
+      })
+      .catch(() => {
+        // Optional profile load failure stays non-blocking
+      });
+    return () => {
+      active = false;
+    };
+  }, [tenantId]);
+
+  async function handleSaveBillingProfile(event: React.SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBpSaving(true);
+    setBpError(null);
+    setBpMessage(null);
+    try {
+      const res = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/billing/profile`, {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          companyName: bpCompanyName || null,
+          npwp: bpNpwp || null,
+          billingAddress: bpAddress || null,
+          version: bpVersion,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as BillingApiErrorShape & {
+        profile?: {
+          companyName?: string | null;
+          npwpFormatted?: string | null;
+          npwp?: string | null;
+          billingAddress?: string | null;
+          version?: number;
+        };
+      };
+      if (!res.ok) {
+        setBpError(data.error?.message ?? data.message ?? "Gagal menyimpan profil kuitansi.");
+        return;
+      }
+      if (data.profile) {
+        setBpCompanyName(data.profile.companyName ?? "");
+        setBpNpwp(data.profile.npwpFormatted ?? data.profile.npwp ?? "");
+        setBpAddress(data.profile.billingAddress ?? "");
+        setBpVersion(typeof data.profile.version === "number" ? data.profile.version : bpVersion + 1);
+      }
+      setBpMessage("Profil pembukuan kuitansi disimpan untuk kuitansi PDF berikutnya.");
+    } catch {
+      setBpError("Gagal terhubung ke server untuk menyimpan profil kuitansi.");
+    } finally {
+      setBpSaving(false);
+    }
+  }
 
   // Promotional coupon state (REQ-082, TASK-082)
   const [couponInput, setCouponInput] = React.useState<string>("");
@@ -1688,6 +1772,78 @@ export function OwnerBillingPanel({
           </div>
         </form>
       )}
+
+      {/* OPTIONAL RECEIPT BOOKKEEPING PROFILE (B6, DEC-049, REQ-081) */}
+      <Card data-testid="billing-profile-card">
+        <CardHeader className="border-b border-border pb-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Building2Icon className="size-4 text-muted-foreground" />
+            Profil Pembukuan Kuitansi (Opsional)
+          </CardTitle>
+          <CardDescription>
+            Nama perusahaan dan NPWP (15 atau 16 digit) ditampilkan pada kuitansi PDF berikutnya
+            untuk keperluan pembukuan. Kuitansi yang sudah terbit tetap tidak berubah dan dokumen
+            tetap kuitansi layanan non-PKP (bukan Faktur Pajak).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-4">
+          <form onSubmit={handleSaveBillingProfile} className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="billing-company-name">Nama Perusahaan / Badan Usaha</Label>
+              <Input
+                id="billing-company-name"
+                name="companyName"
+                value={bpCompanyName}
+                onChange={(e) => setBpCompanyName(e.target.value)}
+                placeholder="Contoh: PT Maju Bersama Nusantara"
+                maxLength={120}
+                className="min-h-11"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="billing-npwp">NPWP (15 atau 16 digit)</Label>
+              <Input
+                id="billing-npwp"
+                name="npwp"
+                value={bpNpwp}
+                onChange={(e) => setBpNpwp(e.target.value)}
+                placeholder="01.234.567.8-901.000 atau 16 digit NPWP16"
+                maxLength={32}
+                className="min-h-11"
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="billing-address">Alamat Penagihan (Opsional)</Label>
+              <Input
+                id="billing-address"
+                name="billingAddress"
+                value={bpAddress}
+                onChange={(e) => setBpAddress(e.target.value)}
+                placeholder="Jl. Sudirman No. 10, Jakarta Selatan"
+                maxLength={240}
+                className="min-h-11"
+              />
+            </div>
+            {bpError && (
+              <Alert variant="destructive" role="alert" className="sm:col-span-2" data-testid="billing-profile-error">
+                <AlertCircleIcon className="size-4" />
+                <AlertDescription>{bpError}</AlertDescription>
+              </Alert>
+            )}
+            {bpMessage && (
+              <Alert role="status" aria-live="polite" className="sm:col-span-2" data-testid="billing-profile-success">
+                <CheckCircle2Icon className="size-4" />
+                <AlertDescription>{bpMessage}</AlertDescription>
+              </Alert>
+            )}
+            <div className="sm:col-span-2">
+              <Button type="submit" variant="outline" disabled={bpSaving} className="min-h-11" data-testid="billing-profile-save-btn">
+                {bpSaving ? "Menyimpan..." : "Simpan Profil Kuitansi"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       {/* OBLIGATIONS HISTORY (Desktop Table + Mobile Card Stack for 0px Overflow at 360px) */}
       <Card data-testid="billing-obligations-history">

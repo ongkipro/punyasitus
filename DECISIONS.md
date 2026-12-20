@@ -1,6 +1,6 @@
 # Decision Register — punyasitus
 
-Updated: 2026-11-18
+Updated: 2026-12-21
 
 Record accepted decisions that materially constrain product behavior,
 architecture, security, data, operations, or delivery. Repository evidence must
@@ -76,10 +76,11 @@ to ADR-0004 and DEC-004 to ADR-0003. New IDs therefore start at DEC-005.
 | DEC-046 | Accepted | AI writing (REQ-075, TASK-074) and AI onboarding (REQ-109, TASK-109) use Cloudflare Workers AI through the `env.AI` binding behind an `AiWritingPort`, routed through a `punyasitus-*` AI Gateway for logging, caching and rate limits. The concrete model is chosen in TASK-074 from the official Workers AI catalog by a recorded Bahasa Indonesia quality and cost comparison; a model change needs no new decision. No new subprocessor: Cloudflare is already listed (DEC-025) | Same vendor and data-processing terms as the rest of the stack; no extra key or cross-border processor; quota stays DEC-028 | Owner decision 2026-11-22; ADR-0009 | Open decision "AI writing provider and model" |
 | DEC-047 | Accepted | Legal, tax and regulatory items are pre-launch gates, never development blockers: PSE Lingkup Privat registration, Bahasa Indonesia Terms and Privacy with the UU 27/2022 review (legal basis, cross-border transfer, DPO applicability, DEC-045 retention), the UU KUP Art. 28(11) record-location question, and reading the full text of Kepmen Komdigi 127/128 of 2026 before any external takedown or response-time promise (REQ-103). Each must have recorded evidence before TASK-038 passes. Tax position until a registered tax advisor says otherwise: non-PKP, receipts carry no tax line (DEC-010 rule kept), affiliate tax handled outside the platform | Development can proceed on decided product behavior; legal facts cannot be settled by reading the spec | Owner decision 2026-11-22; PLAN section 1 gates | None |
 | DEC-048 | Accepted | Hot files follow the dotfiles planning-artifacts budget: root `TASKS.md` is an index (execution contract, waves, task list) under 50 KB and the full task contracts live in `docs/tasks/wave-N.md`, each under 50 KB; task IDs, fields and dependencies are unchanged. A finished task moves to `docs/archive/TASKS-<date>.md` and keeps one index line. `scripts/check-spec.py` reads the index plus every `docs/tasks/*.md` | A 257 KB queue is truncated by every agent read tool; agents must see the active wave | Owner direction 2026-11-22 ("rapikan sebelum development"); `~/.config/ai/policies/planning-artifacts.md` Hot files | None |
+| DEC-049 | Accepted | Pull `TASK-062` (SEO Redirects & 404 Monitor, `REQ-067`) into v1.0 M2 (`110 / 110` roadmap tasks in `TASK-038` release scope, zero tasks deferred to Release 1.1) and adopt gap-review item `B6` (optional tenant receipt bookkeeping profile: company name, 15/16-digit Indonesian NPWP, and billing address rendered on newly issued PDF receipts while strictly preserving the non-PKP rule of `DEC-010`/`DEC-047` with zero PPN tax line and immutable issued receipts). Gap-review items `B7`–`B9` and `C1`/`C2`/`C6`/`C7` remain parked | Complete WordPress migration parity (`REQ-067`) and B2B bookkeeping readiness (`B6`) in v1.0 | Owner direction 2026-12-21; `PRD.md` `REQ-067`/`REQ-081`; `PLAN.md` §15.7/§16.1; `tests/task-062/`; `tests/task-081/` | Amends `DEC-035` C16 deferral of `TASK-062` |
 
 ## Open decisions
 
-None. Every product decision is final (DEC-045..DEC-048). External verifications and legal gates are tracked in `STATUS.md` and PLAN section 1; they do not reopen decisions.
+None. Every product decision is final (DEC-045..DEC-049). External verifications and legal gates are tracked in `STATUS.md` and PLAN section 1; they do not reopen decisions.
 
 Use the next free `DEC-NNN` for small decisions. When a decision needs
 alternatives and consequences, record a full ADR in `docs/adr/` and use its

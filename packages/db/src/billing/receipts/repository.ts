@@ -14,6 +14,7 @@ import {
   type GeneratedReceiptPdf,
   type ReceiptDocumentKind,
 } from "@punyasitus/core/billing/receipt-pdf";
+import { getTenantBillingProfile } from "./billing-profile.ts";
 
 /**
  * Atomic gap-free yearly receipt numbering & immutable `payment_receipts` repository
@@ -80,6 +81,8 @@ export interface PaymentReceiptRecord {
   readonly r2ObjectKey: string;
   readonly pdfSha256: string;
   readonly pdfByteLength: number;
+  readonly billingCompanyName: string | null;
+  readonly billingNpwp: string | null;
   readonly nonPkpNotice: string;
   readonly issuedAtMs: number;
   readonly issuedAtIso: string;
@@ -113,6 +116,8 @@ interface PaymentReceiptSqlRow {
   readonly r2_object_key: string;
   readonly pdf_sha256: string;
   readonly pdf_byte_length: number;
+  readonly billing_company_name?: string | null;
+  readonly billing_npwp?: string | null;
   readonly non_pkp_notice: string;
   readonly issued_at: number;
   readonly emailed_at: number | null;
@@ -149,6 +154,21 @@ const RECEIPT_SELECT_COLUMNS = `
   created_at
 `.trim();
 
+async function hasReceiptBillingProfileColumns(db: D1Database): Promise<boolean> {
+  const info = await db
+    .prepare(`PRAGMA table_info(payment_receipts)`)
+    .all<{ readonly name: string }>();
+  const names = new Set((info.results ?? []).map((r) => r.name));
+  return names.has("billing_company_name") && names.has("billing_npwp");
+}
+
+async function resolveReceiptSelectColumns(db: D1Database): Promise<string> {
+  const hasB6 = await hasReceiptBillingProfileColumns(db);
+  return hasB6
+    ? `${RECEIPT_SELECT_COLUMNS}, billing_company_name, billing_npwp`
+    : RECEIPT_SELECT_COLUMNS;
+}
+
 function mapReceiptRow(row: PaymentReceiptSqlRow): PaymentReceiptRecord {
   return {
     id: row.id,
@@ -174,6 +194,8 @@ function mapReceiptRow(row: PaymentReceiptSqlRow): PaymentReceiptRecord {
     r2ObjectKey: row.r2_object_key,
     pdfSha256: row.pdf_sha256,
     pdfByteLength: row.pdf_byte_length,
+    billingCompanyName: row.billing_company_name ?? null,
+    billingNpwp: row.billing_npwp ?? null,
     nonPkpNotice: row.non_pkp_notice,
     issuedAtMs: row.issued_at,
     issuedAtIso: new Date(row.issued_at).toISOString(),
@@ -195,8 +217,9 @@ export async function findPaymentReceiptById(
 ): Promise<PaymentReceiptRecord | null> {
   const trimmed = receiptId.trim();
   if (!trimmed) return null;
+  const cols = await resolveReceiptSelectColumns(db);
   const row = await db
-    .prepare(`SELECT ${RECEIPT_SELECT_COLUMNS} FROM payment_receipts WHERE id = ? LIMIT 1`)
+    .prepare(`SELECT ${cols} FROM payment_receipts WHERE id = ? LIMIT 1`)
     .bind(trimmed)
     .first<PaymentReceiptSqlRow>();
   return row ? mapReceiptRow(row) : null;
@@ -208,10 +231,9 @@ export async function findPaymentReceiptBySettlementId(
 ): Promise<PaymentReceiptRecord | null> {
   const trimmed = settlementId.trim();
   if (!trimmed) return null;
+  const cols = await resolveReceiptSelectColumns(db);
   const row = await db
-    .prepare(
-      `SELECT ${RECEIPT_SELECT_COLUMNS} FROM payment_receipts WHERE settlement_id = ? LIMIT 1`,
-    )
+    .prepare(`SELECT ${cols} FROM payment_receipts WHERE settlement_id = ? LIMIT 1`)
     .bind(trimmed)
     .first<PaymentReceiptSqlRow>();
   return row ? mapReceiptRow(row) : null;
@@ -223,8 +245,9 @@ export async function findPaymentReceiptByRefundId(
 ): Promise<PaymentReceiptRecord | null> {
   const trimmed = refundId.trim();
   if (!trimmed) return null;
+  const cols = await resolveReceiptSelectColumns(db);
   const row = await db
-    .prepare(`SELECT ${RECEIPT_SELECT_COLUMNS} FROM payment_receipts WHERE refund_id = ? LIMIT 1`)
+    .prepare(`SELECT ${cols} FROM payment_receipts WHERE refund_id = ? LIMIT 1`)
     .bind(trimmed)
     .first<PaymentReceiptSqlRow>();
   return row ? mapReceiptRow(row) : null;
@@ -236,9 +259,10 @@ export async function listTenantPaymentReceipts(
   options: { readonly limit?: number } = {},
 ): Promise<readonly PaymentReceiptRecord[]> {
   const safeLimit = Math.max(1, Math.min(100, Math.trunc(options.limit ?? 50)));
+  const cols = await resolveReceiptSelectColumns(db);
   const rows = await db
     .prepare(
-      `SELECT ${RECEIPT_SELECT_COLUMNS}
+      `SELECT ${cols}
        FROM payment_receipts
        WHERE tenant_id = ?
        ORDER BY issued_at DESC, receipt_number DESC
@@ -255,11 +279,12 @@ export async function listAgencyPaymentReceipts(
   options: { readonly tenantId?: string; readonly limit?: number } = {},
 ): Promise<readonly PaymentReceiptRecord[]> {
   const safeLimit = Math.max(1, Math.min(100, Math.trunc(options.limit ?? 50)));
+  const cols = await resolveReceiptSelectColumns(db);
   const tenantFilter = options.tenantId?.trim();
   const rows = tenantFilter
     ? await db
         .prepare(
-          `SELECT ${RECEIPT_SELECT_COLUMNS}
+          `SELECT ${cols}
            FROM payment_receipts
            WHERE agency_id = ? AND tenant_id = ?
            ORDER BY issued_at DESC, receipt_number DESC
@@ -269,7 +294,7 @@ export async function listAgencyPaymentReceipts(
         .all<PaymentReceiptSqlRow>()
     : await db
         .prepare(
-          `SELECT ${RECEIPT_SELECT_COLUMNS}
+          `SELECT ${cols}
            FROM payment_receipts
            WHERE agency_id = ?
            ORDER BY issued_at DESC, receipt_number DESC
@@ -307,6 +332,8 @@ export interface SettlementReceiptSourceContext {
   readonly payerUserId: string;
   readonly payerName: string;
   readonly payerEmail: string | null;
+  readonly billingCompanyName: string | null;
+  readonly billingNpwp: string | null;
   readonly planCode: string;
   readonly periodStartMs: number | null;
   readonly periodEndMs: number | null;
@@ -334,6 +361,8 @@ export interface RefundCreditNoteSourceContext {
   readonly payerUserId: string;
   readonly payerName: string;
   readonly payerEmail: string | null;
+  readonly billingCompanyName: string | null;
+  readonly billingNpwp: string | null;
   readonly planCode: string;
   readonly periodStartMs: number | null;
   readonly periodEndMs: number | null;
@@ -538,7 +567,11 @@ export async function loadSettlementReceiptSourceContext(
   }
 
   const agencyId = row.payer_agency_id ?? row.tenant_agency_id ?? null;
-  const payer = await resolvePayerIdentity(db, row.organization_id, agencyId);
+  const [payer, billingProfile] = await Promise.all([
+    resolvePayerIdentity(db, row.organization_id, agencyId),
+    // Agency-paid receipts are addressed to the agency, never stamped with the client tenant's NPWP (A4).
+    agencyId ? Promise.resolve(null) : getTenantBillingProfile(db, row.tenant_id),
+  ]);
 
   const baseAmountIdr =
     row.base_amount_idr && row.base_amount_idr > 0 ? row.base_amount_idr : row.gross_amount_idr;
@@ -574,6 +607,8 @@ export async function loadSettlementReceiptSourceContext(
     payerUserId: payer.payerUserId,
     payerName: payer.payerName,
     payerEmail: payer.payerEmail,
+    billingCompanyName: billingProfile?.companyName ?? null,
+    billingNpwp: billingProfile?.npwp ?? null,
     planCode: row.plan_interval,
     periodStartMs: row.grant_period_start ?? row.period_start_at,
     periodEndMs: row.grant_period_end ?? row.period_end_at,
@@ -701,6 +736,9 @@ export async function loadRefundCreditNoteSourceContext(
     totalAmountIdr,
   });
 
+  const fallbackBillingProfile =
+    !linkedReceipt && !agencyId ? await getTenantBillingProfile(db, row.tenant_id) : null;
+
   return {
     refundId: row.refund_id,
     obligationId: row.obligation_id,
@@ -715,6 +753,14 @@ export async function loadRefundCreditNoteSourceContext(
     payerUserId: linkedReceipt?.payerUserId ?? payer.payerUserId,
     payerName: payer.payerName,
     payerEmail: payer.payerEmail,
+    // Credit note strictly copies the linked receipt's immutable snapshot when present (A3);
+    // agency-paid refunds never stamp the client tenant's NPWP (A4).
+    billingCompanyName: linkedReceipt
+      ? linkedReceipt.billingCompanyName
+      : (fallbackBillingProfile?.companyName ?? null),
+    billingNpwp: linkedReceipt
+      ? linkedReceipt.billingNpwp
+      : (fallbackBillingProfile?.npwp ?? null),
     planCode: linkedReceipt?.planCode ?? row.plan_interval,
     periodStartMs: linkedReceipt?.periodStartMs ?? row.period_start_at,
     periodEndMs: linkedReceipt?.periodEndMs ?? row.period_end_at,
@@ -744,6 +790,8 @@ export interface AllocatePaymentReceiptInput {
   readonly refundId: string | null;
   readonly linkedReceiptId: string | null;
   readonly payerUserId: string;
+  readonly billingCompanyName?: string | null;
+  readonly billingNpwp?: string | null;
   readonly baseAmountIdr: number;
   readonly discountAmountIdr: number;
   readonly channelFeeIdr: number;
@@ -855,25 +903,62 @@ export async function allocateAndInsertPaymentReceipt(
     const idempotencyGuardValue =
       input.documentKind === "receipt" ? input.settlementId! : input.refundId!;
 
-    try {
-      const [, updateCounterRes, insertReceiptRes] = await db.batch([
-        db
+    const billingCompanyName = input.billingCompanyName ?? null;
+    const billingNpwp = input.billingNpwp ?? null;
+    const includeB6Cols = await hasReceiptBillingProfileColumns(db);
+    if (!includeB6Cols && (billingCompanyName !== null || billingNpwp !== null)) {
+      throw new BillingValidationError(
+        "RECEIPT_BILLING_PROFILE_SCHEMA_MISSING",
+        "Migrasi 0034_tenant_billing_profile wajib diterapkan sebelum mencetak nama perusahaan/NPWP pada kuitansi.",
+      );
+    }
+
+    const insertStatement = includeB6Cols
+      ? db
           .prepare(
-            `INSERT OR IGNORE INTO receipt_yearly_counters (year, last_seq, updated_at)
-             VALUES (?, 0, ?)`,
+            `INSERT INTO payment_receipts (
+               id, receipt_number, document_kind, tenant_id, agency_id, obligation_id,
+               settlement_id, refund_id, linked_receipt_id, payer_user_id, currency,
+               base_amount_idr, discount_amount_idr, channel_fee_idr, total_amount_idr,
+               plan_code, period_start_ms, period_end_ms, payment_channel, provider_reference,
+               r2_object_key, pdf_sha256, pdf_byte_length, non_pkp_notice,
+               billing_company_name, billing_npwp,
+               issued_at, emailed_at, created_at
+             )
+             SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?
+             WHERE changes() = 1`,
           )
-          .bind(year, nowMs),
-        db
-          .prepare(
-            `UPDATE receipt_yearly_counters
-             SET last_seq = last_seq + 1,
-                 updated_at = ?
-             WHERE year = ?
-               AND last_seq = ?
-               AND ${idempotencyGuardSql}`,
+          .bind(
+            receiptId,
+            receiptNumber,
+            input.documentKind,
+            input.tenantId,
+            input.agencyId,
+            input.obligationId,
+            input.settlementId,
+            input.refundId,
+            input.linkedReceiptId,
+            input.payerUserId,
+            BILLING_CURRENCY,
+            baseAmountIdr,
+            discountAmountIdr,
+            channelFeeIdr,
+            totalAmountIdr,
+            input.planCode,
+            input.periodStartMs,
+            input.periodEndMs,
+            input.paymentChannel,
+            input.providerReference,
+            r2ObjectKey,
+            generated.sha256Hex,
+            generated.byteLength,
+            nonPkpNotice,
+            billingCompanyName,
+            billingNpwp,
+            issuedAtMs,
+            nowMs,
           )
-          .bind(nowMs, year, expectedPrevSeq, idempotencyGuardValue),
-        db
+      : db
           .prepare(
             `INSERT INTO payment_receipts (
                id, receipt_number, document_kind, tenant_id, agency_id, obligation_id,
@@ -913,7 +998,27 @@ export async function allocateAndInsertPaymentReceipt(
             nonPkpNotice,
             issuedAtMs,
             nowMs,
-          ),
+          );
+
+    try {
+      const [, updateCounterRes, insertReceiptRes] = await db.batch([
+        db
+          .prepare(
+            `INSERT OR IGNORE INTO receipt_yearly_counters (year, last_seq, updated_at)
+             VALUES (?, 0, ?)`,
+          )
+          .bind(year, nowMs),
+        db
+          .prepare(
+            `UPDATE receipt_yearly_counters
+             SET last_seq = last_seq + 1,
+                 updated_at = ?
+             WHERE year = ?
+               AND last_seq = ?
+               AND ${idempotencyGuardSql}`,
+          )
+          .bind(nowMs, year, expectedPrevSeq, idempotencyGuardValue),
+        insertStatement,
       ]);
 
       if ((updateCounterRes?.meta?.changes ?? 0) === 1 && (insertReceiptRes?.meta?.changes ?? 0) === 1) {
@@ -943,6 +1048,8 @@ export async function allocateAndInsertPaymentReceipt(
             r2ObjectKey,
             pdfSha256: generated.sha256Hex,
             pdfByteLength: generated.byteLength,
+            billingCompanyName,
+            billingNpwp,
             nonPkpNotice,
             issuedAtMs,
             issuedAtIso: new Date(issuedAtMs).toISOString(),

@@ -1,0 +1,160 @@
+---
+import { env } from "cloudflare:workers";
+import { MAX_MANUAL_REDIRECTS } from "@punyasitus/core/redirects/index";
+import type { TenantStoreNamespaceLike } from "@punyasitus/db/connections";
+import type { TenantVertical } from "@punyasitus/db/platform";
+import {
+  listFormerSlugRedirects,
+  listManualRedirects,
+  listPublishedInternalTargets,
+} from "@punyasitus/db/redirects/index";
+import type { LifecycleStatus } from "@/components/admin/navigation";
+import DashboardLayout from "@/layouts/DashboardLayout.astro";
+import { ensureTenantDbMigrated, loadSeoVisibilitySnapshot } from "../_data";
+import { RedirectsManagerClient } from "./_RedirectsManagerClient";
+
+const HANDLE_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/;
+const rawHandle = (Astro.params.handle ?? "").trim().toLowerCase();
+const isLocalEnv = env.APP_ENV === "local";
+const isLocalLoopback = Astro.locals.isLocalLoopback && isLocalEnv;
+
+if (!HANDLE_RE.test(rawHandle) || (!isLocalLoopback && Astro.locals.surface !== "app")) {
+  return new Response("Halaman tidak ditemukan", {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}
+
+const authorized = Astro.locals.authorizedTenantMember;
+const authUser = Astro.locals.authUser;
+if (!authorized || !authUser || !env.PLATFORM_DB) {
+  return new Response("Halaman tidak ditemukan", {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}
+
+// Owner and Admin only (REQ-067, TASK-062)
+if (authorized.role !== "owner" && authorized.role !== "admin") {
+  return new Response("Akses ditolak: hanya pemilik situs atau admin yang dapat mengelola redirect.", {
+    status: 403,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}
+
+const saasZone = env.SAAS_ZONE || "situsku.click";
+const tenantStore = env.TENANT_STORE as unknown as TenantStoreNamespaceLike;
+const snapshot = await loadSeoVisibilitySnapshot({
+  platformDb: env.PLATFORM_DB,
+  tenantStore,
+  tenantId: authorized.tenantId,
+  saasZone,
+});
+
+if (!snapshot) {
+  return new Response("Halaman tidak ditemukan", {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}
+
+const tenantDb = await ensureTenantDbMigrated({
+  platformDb: env.PLATFORM_DB,
+  tenantStore,
+  tenantId: authorized.tenantId,
+});
+
+const [initialRedirects, initialFormerSlugs, initialTargets] = await Promise.all([
+  listManualRedirects(tenantDb),
+  listFormerSlugRedirects(tenantDb),
+  listPublishedInternalTargets(tenantDb),
+]);
+
+function mapLifecycle(status: string): LifecycleStatus {
+  if (
+    status === "trial" ||
+    status === "active" ||
+    status === "grace" ||
+    status === "locked" ||
+    status === "suspended"
+  ) {
+    return status;
+  }
+  return "suspended";
+}
+
+function offeringLabelForVertical(vertical?: TenantVertical): string {
+  switch (vertical) {
+    case "catalog":
+    case "resto":
+      return "Produk";
+    case "travel":
+      return "Paket Tur";
+    case "dealer":
+      return "Kendaraan";
+    default:
+      return "Layanan";
+  }
+}
+
+const lifecycleStatus = mapLifecycle(snapshot.tenantStatus);
+const lifecycleDaysRemaining =
+  lifecycleStatus === "trial" && typeof snapshot.trialEndsAtMs === "number"
+    ? Math.max(0, Math.ceil((snapshot.trialEndsAtMs - Date.now()) / 86_400_000))
+    : undefined;
+
+const rawPrefillSource = (Astro.url.searchParams.get("source") ?? "").trim();
+const safePrefillSource =
+  rawPrefillSource.startsWith("/") &&
+  !rawPrefillSource.startsWith("//") &&
+  !rawPrefillSource.includes("?") &&
+  !rawPrefillSource.includes("#")
+    ? rawPrefillSource.slice(0, 256)
+    : "";
+
+Astro.response.headers.set("Cache-Control", "no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+---
+
+<DashboardLayout
+  title={`Manajer Redirect SEO — ${snapshot.tenantName}`}
+  surface="dashboard"
+  workspaceName={snapshot.tenantName}
+  workspaceSubtitle={snapshot.primaryHost}
+  activeNavId="settings"
+  basePath={`/dashboard/${snapshot.handle}`}
+  offeringLabel={offeringLabelForVertical(snapshot.vertical)}
+  lifecycleStatus={lifecycleStatus}
+  lifecycleDaysRemaining={lifecycleDaysRemaining}
+  publicSiteHref={`https://${snapshot.primaryHost}`}
+  userDisplayName={authUser.name}
+  userRoleLabel={authorized.role === "owner" ? "Pemilik Situs" : "Admin"}
+>
+  <RedirectsManagerClient
+    client:load
+    tenantId={snapshot.tenantId}
+    handle={snapshot.handle}
+    primaryHost={snapshot.primaryHost}
+    initialRedirects={initialRedirects}
+    initialFormerSlugs={initialFormerSlugs}
+    initialTargets={initialTargets}
+    maxRedirects={MAX_MANUAL_REDIRECTS}
+    initialPrefillSource={safePrefillSource}
+  />
+</DashboardLayout>

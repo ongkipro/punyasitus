@@ -122,6 +122,7 @@ export const M2_EXCLUDED_TASK_IDS = Object.freeze([
   "TASK-020",
   "TASK-035",
   "TASK-038",
+  "TASK-062",
   "TASK-064",
   "TASK-066",
   "TASK-071",
@@ -144,7 +145,7 @@ export const M2_EXCLUDED_TASK_IDS = Object.freeze([
   "TASK-110",
 ]);
 
-export const RELEASE_1_1_EXCLUDED_TASK_IDS = Object.freeze(["TASK-062"]);
+export const RELEASE_1_1_EXCLUDED_TASK_IDS = Object.freeze([]);
 
 export const UNVERIFIED_EXTERNAL_GATES = Object.freeze([
   {
@@ -276,7 +277,7 @@ export function validateTaskPartition(
   }
   if (m1Set.size + m2Set.size + r11Set.size !== 110) {
     errors.push(
-      `Expected 110 total roadmap tasks (85 M1 + 24 M2 + 1 Release 1.1), got ${
+      `Expected 110 total roadmap tasks (85 M1 + 25 M2 + 0 Release 1.1), got ${
         m1Set.size + m2Set.size + r11Set.size
       }`,
     );

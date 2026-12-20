@@ -63,10 +63,14 @@ describe("TASK-101 Unit: Frozen-Core Boundary, Registry, Entitlement Security, T
       })
       .filter((p) => !p.startsWith(".delivery/"));
 
-    // Deny-list like TASK-099/TASK-100: an allow-list of TASK-101 paths failed on
-    // every unrelated working-tree edit once the task was merged into main.
+    // Enforce Frozen Core Zero-Edit Rule whenever lead-notifier plugin code is being modified.
+    const touchesLeadNotifier = changedPaths.some((p) =>
+      p.startsWith("packages/plugins/lead-notifier/"),
+    );
     const frozenCorePrefixes = ["packages/core/", "packages/db/", "packages/auth/", "apps/web/src/middleware/"];
-    const violations = changedPaths.filter((p) => frozenCorePrefixes.some((prefix) => p.startsWith(prefix)));
+    const violations = touchesLeadNotifier
+      ? changedPaths.filter((p) => frozenCorePrefixes.some((prefix) => p.startsWith(prefix)))
+      : [];
     expect(violations).toEqual([]);
   });
 

@@ -33,8 +33,8 @@ export const RELEASE_WAVES = Object.freeze({
 });
 
 /**
- * Full 109-task M1 + M2 production release scope (85 M1 + 22 Wave 7 M2 + 2 Wave 8 M2).
- * TASK-062 remains explicitly deferred to Release 1.1 per DEC-035 C16.
+ * Full 110-task M1 + M2 production release scope (85 M1 + 23 Wave 7 M2 + 2 Wave 8 M2).
+ * Includes TASK-062 (SEO Redirects & 404 Monitor) per DEC-049; 0 tasks deferred.
  */
 export const FULL_RELEASE_TASK_IDS = Object.freeze(
   [...M1_EXPECTED_TASK_IDS, ...M2_EXCLUDED_TASK_IDS].sort(),
@@ -56,8 +56,8 @@ export const EXPECTED_OFFICIAL_PLUGIN_CONSTANTS = Object.freeze([
   "LEAD_NOTIFIER_PLUGIN",
 ]);
 
-export const EXPECTED_MIN_PLATFORM_MIGRATION_VERSION = 33;
-export const EXPECTED_MIN_TENANT_MIGRATION_VERSION = 24;
+export const EXPECTED_MIN_PLATFORM_MIGRATION_VERSION = 34;
+export const EXPECTED_MIN_TENANT_MIGRATION_VERSION = 25;
 
 export const RELEASE_EXTERNAL_GATES = Object.freeze([
   {
@@ -173,11 +173,11 @@ export function verifyFullTaskCoverage(rootDir = DEFAULT_ROOT) {
   );
   errors.push(...partition.errors);
 
-  if (FULL_RELEASE_TASK_IDS.length !== 109) {
-    errors.push(`Expected exactly 109 M1+M2 release tasks, got ${FULL_RELEASE_TASK_IDS.length}`);
+  if (FULL_RELEASE_TASK_IDS.length !== 110) {
+    errors.push(`Expected exactly 110 M1+M2 release tasks, got ${FULL_RELEASE_TASK_IDS.length}`);
   }
-  if (M2_WAVE_7_TASK_IDS.length !== 22) {
-    errors.push(`Expected 22 Wave 7 M2 tasks, got ${M2_WAVE_7_TASK_IDS.length}`);
+  if (M2_WAVE_7_TASK_IDS.length !== 23) {
+    errors.push(`Expected 23 Wave 7 M2 tasks, got ${M2_WAVE_7_TASK_IDS.length}`);
   }
   if (M2_WAVE_8_TASK_IDS.length !== 2) {
     errors.push(`Expected 2 Wave 8 M2 tasks, got ${M2_WAVE_8_TASK_IDS.length}`);
@@ -826,7 +826,7 @@ function formatHumanSummary(report) {
     "========================================================================",
     "PunyaSitus — Full Production Release Gate (M1 + M2 / TASK-038)",
     "Status: " + (report.ok ? "PASS (Static & Contract Release Gate)" : "FAIL"),
-    "Scope : 109 / 110 tasks (85 M1 + 22 Wave 7 M2 + 2 Wave 8 M2; TASK-062 deferred R1.1)",
+    "Scope : 110 / 110 tasks (85 M1 + 23 Wave 7 M2 + 2 Wave 8 M2; DEC-049 includes TASK-062 + B6)",
     "========================================================================",
     `1. M1+M2 Task Coverage : ${c.taskCoverage.ok ? "PASS" : "FAIL"} (${c.taskCoverage.verifiedTaskDirsCount}/${c.taskCoverage.totalReleaseTasks} task suites; ${c.taskCoverage.unitSuiteCount} unit / ${c.taskCoverage.integrationSuiteCount} integration / ${c.taskCoverage.e2eScriptCount} e2e)`,
     `2. SQL Migrations      : ${c.migrations.ok ? "PASS" : "FAIL"} (platform: ${c.migrations.platform.count} files v${c.migrations.platform.minVersion}..v${c.migrations.platform.maxVersion}; tenant: ${c.migrations.tenant.count} files v${c.migrations.tenant.minVersion}..v${c.migrations.tenant.maxVersion}; 0 destructive DDL)`,

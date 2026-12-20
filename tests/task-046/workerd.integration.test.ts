@@ -21,7 +21,7 @@ import {
   revokePlatformOperator,
 } from "@punyasitus/db/platform";
 import { TENANT_MIGRATIONS } from "@punyasitus/db/tenant";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   handleConsoleTenantDetailRequest,
   handleConsoleTenantsCollectionRequest,
@@ -197,6 +197,17 @@ async function seedTenantStoreContent(
 }
 
 describe("TASK-046 workerd integration — Superadmin Tenant Directory, Scoped State & Theme Operations", () => {
+  // The scenario runs on a simulated Nov/Dec 2026 clock (`BASE_NOW_MS` + 25d), while Better Auth
+  // `getSession` compares `expires_at` against the wall clock. Pin Date to `BASE_NOW_MS` so
+  // simulated operator sessions are never rejected by today's calendar date.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    vi.setSystemTime(BASE_NOW_MS);
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
+
   beforeAll(async () => {
     await applyPlatformMigrations(env.PLATFORM_DB, PLATFORM_MIGRATIONS);
     await applySessionTwoFactorMigration(env.PLATFORM_DB);

@@ -1,7 +1,7 @@
 # Architecture — punyasitus
 
-Updated: 2026-11-25
-Current state: **M1 + M2 Production Release Candidate (`109 / 110` roadmap tasks complete across Wave 0–Wave 8: `85 / 85` M1 + `22 / 22` Wave 7 M2 + `2 / 2` Wave 8 security & production release gates; `TASK-062` explicitly deferred to Release 1.1 per `DEC-035 C16`).** All `6 / 6` tracked security findings (`SEC-001`..`SEC-006`) and all `8 / 8` integration polish items (`M1-FU-01`..`M1-FU-08`) are `RESOLVED_VERIFIED` (`0` `FINDING_REOPEN_REQUIRED` rows in OWASP ASVS 5.0 L2), and all **`4 / 4` hosted GitHub Actions workflows** are GREEN on `origin/main` (`6ac451f`). Live Cloudflare deployment, external provider onboarding, and Indonesian legal/regulatory approvals remain explicitly gated under `EXT-01`..`EXT-10` (`UNVERIFIED — REQUIRES EXTERNAL AUTHORIZATION`).
+Updated: 2026-12-21
+Current state: **M1 + M2 Production Release Candidate (`110 / 110` roadmap tasks complete across Wave 0–Wave 8: `85 / 85` M1 + `23 / 23` Wave 7 M2 incl. `TASK-062` SEO Redirects & 404 Monitor + `2 / 2` Wave 8 security & production release gates + gap-review item `B6` optional receipt company name & NPWP per `DEC-049`).** All `6 / 6` tracked security findings (`SEC-001`..`SEC-006`) and all `8 / 8` integration polish items (`M1-FU-01`..`M1-FU-08`) are `RESOLVED_VERIFIED` (`0` `FINDING_REOPEN_REQUIRED` rows in OWASP ASVS 5.0 L2). Live Cloudflare deployment, external provider onboarding, and Indonesian legal/regulatory approvals remain explicitly gated under `EXT-01`..`EXT-10` (`EXT-01` PARTIAL staging D1 + Queues; nothing deployed; `EXT-02`..`EXT-10` `UNVERIFIED — REQUIRES EXTERNAL AUTHORIZATION`).
 
 ## System Map (High-Level Topology & Request Flow)
 
@@ -25,8 +25,8 @@ flowchart TD
   end
 
   subgraph Data["Physically Isolated Storage & Bindings (punyasitus-*)"]
-    D1[("PLATFORM_DB (Cloudflare D1, 0001..0033)")]
-    DO[("TenantStore (Per-Tenant SQLite DO, 0001..0024 + PITR Bookmarks)")]
+    D1[("PLATFORM_DB (Cloudflare D1, 0001..0034)")]
+    DO[("TenantStore (Per-Tenant SQLite DO, 0001..0025 + PITR Bookmarks)")]
     R2M[("MEDIA_BUCKET R2 (t/<tenantId>/quarantine & media)")]
     R2B[("BACKUP_BUCKET R2 (Daily SQL Backups + 30d Lifecycle)")]
     CFSVC["Cloudflare Images, Queues, Workers AI, Email Sending, VideoTranscoder Stub"]
@@ -63,7 +63,7 @@ flowchart TD
 
 ## Surface, Route & Contract Map (`docs/security/surface-inventory.json`)
 
-| Surface / Host | Route Categories & Counts (`375` Total Routes) | Auth & Isolation Boundary |
+| Surface / Host | Route Categories & Counts (`382` Total Routes) | Auth & Isolation Boundary |
 |---|---|---|
 | **Public Tenant Sites** (`*.situsku.click` & verified custom domains) | `26` public tenant routes (`/`, `/[...slug]`, `/blog/*`, `/layanan/*`, `/produk/*`, `/tour/*`, `/kendaraan/*`, `/gerai`, `/link`, `/sitemap.xml`, `/sitemaps/*.xml`, `/robots.txt`, `/blog/feed.xml`) + `3` host-scoped public APIs (`/api/leads`, `/api/events`, `/api/abuse-report`) | Verified `Host` lookup in `PLATFORM_DB` only (never `X-Forwarded-Host`/`X-Tenant-ID`); host-only `__Host-ps_consent` cookie; `503 no-store` on `suspended`/`recovery` even with warm cache; strict nonced CSP. |
 | **Tenant, Agency & Affiliate App** (`app.punyasitus.com`) | `57` dashboard pages + `141` tenant APIs (`/api/tenants/[tenantId]/*`) + `5` agency pages + `16` agency APIs + `1` affiliate page + `3` affiliate APIs + `15` auth/account routes + `6` onboarding APIs + `8` MCP/OAuth routes (`/mcp`, `/oauth2/*`) | Host-isolated `__Host-` session cookie + live `PLATFORM_DB` membership RBAC (strict neutral `404` for foreign tenants) + central exact-`Origin` CSRF + mandatory 2FA for agency admins; `/mcp` is Bearer-only OAuth 2.1 (`16` allowed tools, `31` excluded). |
@@ -78,7 +78,7 @@ flowchart TD
 | Package manager / runtime | `pnpm` / Node.js | `pnpm@12.21.0` / `node >=22.23.4` (CI Node 24) | `allowBuilds: { esbuild: true, workerd: true }` in `pnpm-workspace.yaml` |
 | Web SSR & Worker adapter | `astro` / `@astrojs/cloudflare` / `@astrojs/react` | `7.4.13` / `14.4.9` / `7.1.9` | `output: "server"`, `session: false`, `nodejs_compat`, custom Worker entry `apps/web/src/worker/index.ts` |
 | Cloudflare CLI & types | `wrangler` / `@cloudflare/workers-types` | `4.166.0` / `5.20261121.1` | `compatibility_date: "2026-11-22"`, `workers_dev: false`, `preview_urls: false` |
-| Database ORM & migrations | `drizzle-orm` / `drizzle-kit` | `0.45.4` / `0.31.11` | `PLATFORM_DB` D1 (`0001..0033`, 25 SQL files) + per-tenant `TenantStore` SQLite Durable Object RPC adapter (`0001..0024`, 20 SQL files) |
+| Database ORM & migrations | `drizzle-orm` / `drizzle-kit` | `0.45.4` / `0.31.11` | `PLATFORM_DB` D1 (`0001..0034`, 26 SQL files) + per-tenant `TenantStore` SQLite Durable Object RPC adapter (`0001..0025`, 21 SQL files) |
 | Authentication | `better-auth` | `1.7.27` | Per-request `drizzleAdapter(..., { provider: "sqlite" })`, `joins: true`, `cf-connecting-ip`, Google OAuth primary, TOTP 2FA, Organization RBAC, MCP OAuth 2.1 |
 | UI foundation | `react` / `@base-ui/react` / `tailwindcss` / `lucide-react` | `19.3.1` / `1.9.0` / `4.3.5` / `1.77.0` | `shadcn/ui` v4 `base-nova` preset; lint & release gates enforce zero `@radix-ui/*`, `asChild`, or `Sparkles` (`DEC-036`) |
 | Core utilities | `zod` / `pdf-lib` | `4.6.7` / `1.17.1` | Runtime-neutral validation, OpenAPI 3.1.1 generation, HTML/URL sanitization, Schema.org JSON-LD, and pure-JS receipt PDFs in `workerd` |
@@ -104,14 +104,14 @@ apps/
   status/                  Standalone zero-binding static status page (`apps/status/dist/index.html`, `status.json`)
 packages/
   core/                    @punyasitus/core — host/surface classification, Zod contracts & OpenAPI 3.1.1 assembler (`schemas/registry.ts`, `schemas/extensions.ts`), catalog/vertical schemas, Schema.org JSON-LD, OG/SEO metadata, media safety, WA dispatcher, consent/CSP builders, pdf-lib receipts, telemetry, Frozen-Core plugin manifest SDK
-  db/                      @punyasitus/db — Drizzle schemas, additive SQL migrations (`platform/ 0001..0033` + `ALL_PLATFORM_MIGRATIONS`, `tenant/ 0001..0024` + `ALL_TENANT_MIGRATIONS`), `TenantStore` SQLite DO RPC adapter & PITR bookmark orchestrator, CMS/catalog/outlets/revisions/insights/billing/agency/affiliate/MCP/privacy/tombstone modules
+  db/                      @punyasitus/db — Drizzle schemas, additive SQL migrations (`platform/ 0001..0034` + `ALL_PLATFORM_MIGRATIONS`, `tenant/ 0001..0025` + `ALL_TENANT_MIGRATIONS`), `TenantStore` SQLite DO RPC adapter & PITR bookmark orchestrator, CMS/catalog/outlets/revisions/insights/redirects/billing/agency/affiliate/MCP/privacy/tombstone modules
   auth/                    @punyasitus/auth — per-request Better Auth SQLite factory, RBAC & neutral 404 non-member guards, TOTP 2FA step-up, `DEC-045` idle/absolute session ceilings, Agency & Console auth guards
   integrations/            @punyasitus/integrations — server-only external provider ports (Cloudflare Email Sending, Cloudflare SaaS Custom Hostnames, Cloudflare Images/AI, AutoLaris H2H + Advice reconciliation, IndexNow)
   plugins/                 @punyasitus/plugins — 5 official Frozen-Core first-party plugins (`seo-ai-autopilot` default-active only; `bio-links`, `wa-cs-rotator`, `wp-importer`, `lead-notifier`), zero dynamic loading, `plg_<id>__*` table prefix isolation
 scripts/
   dev/                     `heavy.sh` (per-worktree lock wrapper), lint, Wrangler dry-run budget check, dev server probe
   backup-restore/          Daily logical SQL `PLATFORM_DB` exporter (`platform-backup.ts`) & isolated restore drill + `DEC-022` tombstone replay (`restore-drill.ts`)
-  security/                Surface enumerator (`375` routes, `16` MCP tools, `5` plugins), local built-Worker HTTP DAST & 50-endpoint BOLA suite, OWASP ZAP baseline ruleset (`zap-rules.tsv`)
+  security/                Surface enumerator (`382` routes, `16` MCP tools, `5` plugins), local built-Worker HTTP DAST & 50-endpoint BOLA suite, OWASP ZAP baseline ruleset (`zap-rules.tsv`)
   verify/                  Topology/route check (`routes.mjs`), M1 checkpoint gate (`m1-gate.mjs`), M1+M2 release gate (`release-gate.mjs`), isolated backup/restore & tombstone drill (`backup-restore-drill.mjs`)
 docs/
   api/                     OpenAPI 3.1.1 contract (`openapi.json`, 258 paths) + per-domain API companion references
@@ -122,7 +122,7 @@ tests/
   e2e-gate/                Real built-Worker Playwright multi-viewport, No-JS, negative-case & multi-browser gates (`m1-checkpoint.mjs`, `release-gate.mjs`)
   performance/             Real built-Worker mobile performance budget & PLAN §9 5-run lab (`m1-budget.mjs`, `release-lab.mjs`)
   security/                Exhaustive cross-tenant BOLA unit & `workerd` integration suites (`TASK-078`)
-  task-001..task-110/      109 task-scoped verification suites (`TASK-062` deferred to Release 1.1)
+  task-001..task-110/      110 task-scoped verification suites (all M1 + M2 tasks incl. `TASK-062` per `DEC-049`)
 .github/workflows/         SHA-pinned hardened workflows (`ci.yml`, `security.yml`, `staged-release-dry-run.yml`, `release-gate.yml`)
 ```
 
@@ -130,8 +130,8 @@ tests/
 
 | Capability | Architecture & Storage | Verification Status |
 |---|---|---|
-| **Control-Plane Database (`PLATFORM_DB`)** | Cloudflare D1 (`punyasitus-platform`, `apac`, 10 GB) + Drizzle SQLite; **additive migrations `0001..0033`** (`25` SQL files bundled in `ALL_PLATFORM_MIGRATIONS`: tenants, hosts, auth/2FA, billing obligations/receipts/coupons, plugin runtime/store, custom themes, offboarding/exports/tombstones, GTM kill switch, moderation/shared-domain screening, setup service, agency portal, AI writing usage, MCP OAuth 2.1 grants, affiliate program & payout ledger). | Byte-for-byte disk parity + full 25-migration `workerd` apply & idempotency verified (`TASK-001`, `M1-FU-01`); live staging D1 gated (`EXT-01`). |
-| **Per-Tenant Database (`TenantStore`)** | Physically isolated SQLite-backed Durable Object per tenant (`locationHint: "apac-se"`, 10 GB/site, `D1Database`-compatible RPC adapter, 30-day PITR bookmarks in `migration_bookmarks`); **additive migrations `0001..0024`** (`20` SQL files bundled in `ALL_TENANT_MIGRATIONS`: pages, posts, typed offerings, media/short-video pipeline, taxonomy archives, structured business profile, starter presets, SEO editor, activity log, custom forms, branches/outlets, analytics event dedup, content screening holds, theme style variants, insights aggregates, content revision history, preferred schedule inquiries). | Physical A-vs-B isolation, full 20-migration `workerd` apply & idempotency (`M1-FU-01`), PITR bookmarks & isolated backup/restore + `DEC-022` tombstone replay verified (`TASK-001`, `TASK-023`, `TASK-037`, `TASK-038`). |
+| **Control-Plane Database (`PLATFORM_DB`)** | Cloudflare D1 (`punyasitus-platform`, `apac`, 10 GB) + Drizzle SQLite; **additive migrations `0001..0034`** (`26` SQL files bundled in `ALL_PLATFORM_MIGRATIONS`: tenants, hosts, auth/2FA, billing obligations/receipts/coupons/billing profiles, plugin runtime/store, custom themes, offboarding/exports/tombstones, GTM kill switch, moderation/shared-domain screening, setup service, agency portal, AI writing usage, MCP OAuth 2.1 grants, affiliate program & payout ledger). | Byte-for-byte disk parity + full 26-migration `workerd` apply & idempotency verified (`TASK-001`, `M1-FU-01`, `DEC-049`); live staging D1 gated (`EXT-01`). |
+| **Per-Tenant Database (`TenantStore`)** | Physically isolated SQLite-backed Durable Object per tenant (`locationHint: "apac-se"`, 10 GB/site, `D1Database`-compatible RPC adapter, 30-day PITR bookmarks in `migration_bookmarks`); **additive migrations `0001..0025`** (`21` SQL files bundled in `ALL_TENANT_MIGRATIONS`: pages, posts, typed offerings, media/short-video pipeline, taxonomy archives, structured business profile, starter presets, SEO editor, SEO redirects & 404 monitor, activity log, custom forms, branches/outlets, analytics event dedup, content screening holds, theme style variants, insights aggregates, content revision history, preferred schedule inquiries). | Physical A-vs-B isolation, full 21-migration `workerd` apply & idempotency (`M1-FU-01`, `TASK-062`), PITR bookmarks & isolated backup/restore + `DEC-022` tombstone replay verified (`TASK-001`, `TASK-023`, `TASK-037`, `TASK-038`, `TASK-062`). |
 | **Multi-Surface Edge Routing, Sitemaps & Caching** | Four host-isolated surfaces on one Worker (`punyasitus.com`, `app.punyasitus.com`, `console.punyasitus.com`, `*.situsku.click` + verified custom hostnames). Step 0 passes HTTP DCV (`/.well-known/pki-validation/*`, `/.well-known/acme-challenge/*`) straight through. Edge cache (`caches.default`) keyed by `tenantId + cacheVersion + host + path`; suspended/recovery tenants immediately serve `503` `Cache-Control: no-store` `X-Robots-Tag: noindex, nofollow`. Sitemap/robots/RSS fail closed (`503 Retry-After: 60 no-store`) on `TenantStore` outages and emit opted-in taxonomy archives (`M1-FU-05`). | Local built-Worker & `workerd` verified (`TASK-002`, `TASK-017`, `TASK-063`, `TASK-038`); live Cloudflare SaaS DCV & O2O gated (`EXT-02`). |
 | **Authentication, RBAC & MCP OAuth 2.1** | Better Auth (`provider: "sqlite"`, `joins: true`), Google OAuth primary + email/password fallback with action-bound Turnstile & honeypot guards, host-isolated `__Host-` cookies, Organization RBAC (`owner`/`admin`/`editor`/`agency_admin`), mandatory Console TOTP 2FA + 10-minute recent step-up, `DEC-045` idle/absolute session ceilings, and Bearer-only tenant **MCP OAuth 2.1** (`16` allowed tools, `31` excluded sensitive tools, PKCE, scoped tokens). | Unit, `workerd` integration & 50-endpoint live HTTP BOLA suite verified (`TASK-025`, `TASK-049`, `TASK-067`, `TASK-075`, `TASK-078`, `TASK-090`); live Google OAuth gated (`EXT-04`). |
 | **Themes, Style Variants & Frozen-Core Plugins** | 6 platform themes (`compro`, `sales`, `travel`, `catalog`, `resto`, `dealer`) + 28 style variants + commercial Theme Store & custom agency theme entitlements (`ADR-0010`, `DEC-037`, `managedHead` parity in `sample-agency/Layout.astro` per `M1-FU-04`). Statically registered **5 official Frozen-Core first-party plugins** in `apps/web/src/core/plugin-registry.ts`: `seo-ai-autopilot` (default-active only per `DEC-042`), `bio-links`, `wa-cs-rotator`, `wp-importer`, and `lead-notifier` (zero dynamic `import()`, zero `eval()`, `plg_<id>__*` table isolation). | Verified end-to-end across M1 + M2 (`TASK-018`, `TASK-040`, `TASK-097`..`TASK-102`, `TASK-038`). |

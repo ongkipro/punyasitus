@@ -57,23 +57,24 @@ class SpecChecks(unittest.TestCase):
             'missing required prerequisite TASK-049')
 
     def test_prose_path(self):
-        self.assert_detected('docs/tasks/release-1.1.md', lambda s: s.replace(
+        self.assert_detected('docs/tasks/wave-7b.md', lambda s: s.replace(
             '- **Protected Paths:**', '- **Protected Paths:** protect secrets;', 1),
             'must contain only quoted paths')
 
     def test_unsafe_path(self):
-        self.assert_detected('docs/tasks/release-1.1.md', lambda s: s.replace(
+        self.assert_detected('docs/tasks/wave-7b.md', lambda s: s.replace(
             '- **Protected Paths:**', '- **Protected Paths:** `../outside`,', 1),
             'unsafe Protected Paths')
 
     def test_protected_overlap_requires_r3(self):
-        self.assert_detected('docs/tasks/release-1.1.md', lambda s: s.replace(
+        self.assert_detected('docs/tasks/wave-7b.md', lambda s: s.replace(
             '- **Risk Level:** R3', '- **Risk Level:** R2', 1),
             'touches Protected Paths so Risk Level must be R3+')
 
     def test_deferred_release_excluded_from_gate(self):
-        self.assert_detected('docs/tasks/wave-6.md', lambda s: s.replace(
-            '- **Depends On:** TASK-014, TASK-018', '- **Depends On:** TASK-062, TASK-014, TASK-018', 1),
+        self.assert_detected('docs/tasks/wave-7b.md', lambda s: s.replace(
+            '### TASK-062: SEO Redirects and 404 Monitor\n- **Milestone:** M2',
+            '### TASK-062: SEO Redirects and 404 Monitor\n- **Milestone:** Release 1.1', 1),
             'TASK-062: deferred Release 1.1 task must not be in TASK-038 closure')
 
 

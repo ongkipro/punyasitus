@@ -840,13 +840,13 @@ describe("TASK-001 Multi-Tenant Database Schema & Drizzle Migrations on workerd"
     expect(await resolveHostRecord(env.PLATFORM_DB, "unknown-host.situsku.click")).toBeNull();
   });
 
-  it("M1-FU-01: applies ALL_PLATFORM_MIGRATIONS (0001..0033) and ALL_TENANT_MIGRATIONS (0001..0024) cleanly and idempotently in workerd", async () => {
+  it("M1-FU-01: applies ALL_PLATFORM_MIGRATIONS (0001..0034) and ALL_TENANT_MIGRATIONS (0001..0025) cleanly and idempotently in workerd", async () => {
     const { ALL_PLATFORM_MIGRATIONS } = await import("@punyasitus/db/platform");
     const { ALL_TENANT_MIGRATIONS } = await import("@punyasitus/db/tenant");
 
     const platFirst = await applyPlatformMigrations(env.PLATFORM_DB, ALL_PLATFORM_MIGRATIONS);
     expect(platFirst.applied.length + platFirst.skipped.length).toBe(ALL_PLATFORM_MIGRATIONS.length);
-    expect(platFirst.currentVersion).toBe(33);
+    expect(platFirst.currentVersion).toBe(34);
 
     const platSecond = await applyPlatformMigrations(env.PLATFORM_DB, ALL_PLATFORM_MIGRATIONS);
     expect(platSecond.applied).toEqual([]);
@@ -870,7 +870,7 @@ describe("TASK-001 Multi-Tenant Database Schema & Drizzle Migrations on workerd"
     );
     expect(tenFirst.outcome).toBe("migrated");
     expect(tenFirst.applied).toHaveLength(ALL_TENANT_MIGRATIONS.length);
-    expect(tenFirst.schemaVersion).toBe(24);
+    expect(tenFirst.schemaVersion).toBe(25);
 
     const tenSecond = await orchestrateTenantMigration(
       env.PLATFORM_DB,

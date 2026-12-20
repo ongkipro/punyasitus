@@ -146,12 +146,17 @@ function SidebarNavEntry({
 
   const hasChildren = Boolean(item.children && item.children.length > 0) && !sidebarCollapsed;
 
+  const accessibleLabel =
+    typeof item.badgeCount === "number" && item.badgeCount > 0
+      ? `${item.label} (${item.badgeCount > 99 ? "99+" : item.badgeCount} belum dibaca)`
+      : item.label;
+
   const linkNode = (
     <a
       href={item.href}
       aria-current={isDirectlyActive ? "page" : undefined}
       title={item.label}
-      aria-label={item.label}
+      aria-label={accessibleLabel}
       className={cn(
         "group/nav relative flex h-8 flex-1 min-w-0 items-center rounded-lg text-sm transition-[color,background-color,box-shadow] duration-150",
         sidebarCollapsed

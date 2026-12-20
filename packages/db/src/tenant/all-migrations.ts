@@ -1,8 +1,8 @@
 import type { MigrationDescriptor } from "../connections/sql-splitter.ts";
 
 /**
- * Consolidated M1 + M2 TenantStore migration catalog (0001..0024; M1-FU-01).
- * Generated directly from `packages/db/migrations/tenant/*.sql` (20 additive SQL migrations).
+ * Consolidated M1 + M2 TenantStore migration catalog (0001..0025; M1-FU-01 + TASK-062).
+ * Generated directly from `packages/db/migrations/tenant/*.sql` (21 additive SQL migrations).
  */
 export const ALL_TENANT_MIGRATIONS: readonly MigrationDescriptor[] = [
   {
@@ -104,6 +104,11 @@ export const ALL_TENANT_MIGRATIONS: readonly MigrationDescriptor[] = [
     version: 24,
     name: "0024_lead_preferred_schedule",
     sql: "-- PunyaSitus TenantStore (Per-Tenant SQLite Durable Object) — 0024_lead_preferred_schedule\n-- Additive preferred schedule branch label snapshot & schedule lookup indexes (REQ-072, PLAN §6 & §18.4, TASK-071).\n-- Preserves all existing `leads` rows and `preferred_date` / `preferred_time` / `branch_id` columns from 0001_initial_tenant;\n-- zero destructive changes.\n\nALTER TABLE leads\n  ADD COLUMN preferred_branch_label TEXT;\n\nCREATE INDEX IF NOT EXISTS leads_preferred_schedule_idx\n  ON leads(preferred_date, preferred_time)\n  WHERE preferred_date IS NOT NULL;\n\nCREATE INDEX IF NOT EXISTS leads_branch_created_idx\n  ON leads(branch_id, created_at)\n  WHERE branch_id IS NOT NULL;\n",
+  },
+  {
+    version: 25,
+    name: "0025_seo_redirects_and_404_monitor",
+    sql: "-- PunyaSitus TenantStore (Per-Tenant SQLite Durable Object) — 0025_seo_redirects_and_404_monitor\n-- Additive migration for TASK-062 (REQ-067, PLAN §15.7):\n-- 1. `seo_redirects`: bounded same-host exact-path migration redirects (301/308, max 500/tenant, 1-hop flattened).\n-- 2. `seo_not_found_daily`: privacy-preserving 404 monitor (normalized path + daily count only; zero query, IP, or UA).\n\nCREATE TABLE IF NOT EXISTS seo_redirects (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  source_path TEXT NOT NULL UNIQUE,\n  target_path TEXT NOT NULL,\n  target_kind TEXT NOT NULL DEFAULT 'path' CHECK (target_kind IN ('path', 'page', 'post', 'offering')),\n  target_resource_id INTEGER,\n  status_code INTEGER NOT NULL DEFAULT 301 CHECK (status_code IN (301, 308)),\n  hit_count INTEGER NOT NULL DEFAULT 0 CHECK (hit_count >= 0),\n  created_by TEXT,\n  updated_by TEXT,\n  version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),\n  created_at INTEGER NOT NULL,\n  updated_at INTEGER NOT NULL,\n  CHECK (source_path LIKE '/%'),\n  CHECK (target_path LIKE '/%'),\n  CHECK (source_path <> target_path)\n);\n\nCREATE INDEX IF NOT EXISTS seo_redirects_target_path_idx\n  ON seo_redirects(target_path);\n\nCREATE INDEX IF NOT EXISTS seo_redirects_updated_at_idx\n  ON seo_redirects(updated_at DESC);\n\nCREATE TABLE IF NOT EXISTS seo_not_found_daily (\n  path TEXT NOT NULL,\n  day_utc TEXT NOT NULL,\n  hit_count INTEGER NOT NULL DEFAULT 1 CHECK (hit_count >= 1),\n  last_seen_at INTEGER NOT NULL,\n  PRIMARY KEY (path, day_utc),\n  CHECK (path LIKE '/%'),\n  CHECK (length(day_utc) = 10)\n);\n\nCREATE INDEX IF NOT EXISTS seo_not_found_daily_day_idx\n  ON seo_not_found_daily(day_utc);\n\nCREATE INDEX IF NOT EXISTS seo_not_found_daily_last_seen_idx\n  ON seo_not_found_daily(last_seen_at DESC);\n",
   },
 ] as const;
 

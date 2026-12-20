@@ -27,8 +27,8 @@ describe("TASK-063 Phase 1 Integration Checkpoint (M1) — Unit Invariants", () 
     expect(report.decisionReference).toBe("DEC-030");
     expect(report.checks.taskCoverage.ok).toBe(true);
     expect(report.checks.taskCoverage.m1TotalCount).toBe(85);
-    expect(report.checks.taskCoverage.m2ExcludedCount).toBe(24);
-    expect(report.checks.taskCoverage.release11ExcludedCount).toBe(1);
+    expect(report.checks.taskCoverage.m2ExcludedCount).toBe(25);
+    expect(report.checks.taskCoverage.release11ExcludedCount).toBe(0);
     expect(report.checks.migrations.ok).toBe(true);
     expect(report.checks.migrations.platform.count).toBeGreaterThanOrEqual(19);
     expect(report.checks.migrations.platform.maxVersion).toBeGreaterThanOrEqual(27);
@@ -79,7 +79,8 @@ describe("TASK-063 Phase 1 Integration Checkpoint (M1) — Unit Invariants", () 
     }
 
     expect(m1Set.has("TASK-062")).toBe(false);
-    expect(RELEASE_1_1_EXCLUDED_TASK_IDS).toContain("TASK-062");
+    expect(M2_EXCLUDED_TASK_IDS).toContain("TASK-062");
+    expect(RELEASE_1_1_EXCLUDED_TASK_IDS).toEqual([]);
   });
 
   it("verifies .github/workflows/ci.yml pins 100% of actions to 40-char SHAs, sets timeouts & minimal permissions, and wires all M1 gates", () => {

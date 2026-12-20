@@ -14,6 +14,7 @@ import { DOMAINS_DOMAIN_MODULE } from "./domains.ts";
 import { SHIPPED_EXTENSIONS_DOMAIN_MODULE } from "./extensions.ts";
 import { LEADS_EVENTS_DOMAIN_MODULE } from "./leads-events.ts";
 import { PUBLIC_DTO_SCHEMAS } from "./public-dto.ts";
+import { REDIRECTS_DOMAIN_MODULE } from "./redirects.ts";
 
 /**
  * Central OpenAPI 3.1 contract assembler.
@@ -28,6 +29,7 @@ const DOMAIN_MODULES: readonly DomainSchemaModule[] = [
   LEADS_EVENTS_DOMAIN_MODULE,
   BILLING_DOMAIN_MODULE,
   CONSOLE_DOMAIN_MODULE,
+  REDIRECTS_DOMAIN_MODULE,
   SHIPPED_EXTENSIONS_DOMAIN_MODULE,
 ];
 
@@ -44,6 +46,7 @@ export const ALL_COMPONENT_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   ...LEADS_EVENTS_DOMAIN_MODULE.schemas,
   ...BILLING_DOMAIN_MODULE.schemas,
   ...CONSOLE_DOMAIN_MODULE.schemas,
+  ...REDIRECTS_DOMAIN_MODULE.schemas,
   ...SHIPPED_EXTENSIONS_DOMAIN_MODULE.schemas,
 };
 

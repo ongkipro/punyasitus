@@ -6,4 +6,5 @@ export * from "./money.ts";
 export * from "./offboarding.ts";
 export * from "./period.ts";
 export * from "./channels.ts";
+export * from "./billing-profile.ts";
 export * from "./snapshot.ts";

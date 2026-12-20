@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { BILLING_CURRENCY } from "./constants.ts";
 import { BillingValidationError } from "./errors.ts";
+import { formatBillingNpwpDisplay } from "./billing-profile.ts";
 import { assertExactIdrInteger, formatIdrDisplay } from "./money.ts";
 
 /**
@@ -45,6 +46,8 @@ export interface ReceiptPdfInput {
   readonly payerKind: "tenant" | "agency";
   readonly payerName: string;
   readonly payerEmail?: string | null;
+  readonly payerCompanyName?: string | null;
+  readonly payerNpwp?: string | null;
   readonly tenantName: string;
   readonly tenantHandle: string;
   readonly obligationId: string;
@@ -462,8 +465,24 @@ export async function generateReceiptPdf(input: ReceiptPdfInput): Promise<Genera
   const leftX = marginX;
   const rightColX = marginX + colWidth + colGap;
 
+  const formattedNpwp = formatBillingNpwpDisplay(input.payerNpwp);
+  const companyNameClean = input.payerCompanyName?.trim() || null;
+  const leftTextMaxWidth = colWidth - 20;
+  const wrappedCompanyLines = companyNameClean
+    ? wrapTextToWidth(toWinAnsiSafe(companyNameClean), fontBold, 10, leftTextMaxWidth)
+    : [];
+  const wrappedPayerLines = wrapTextToWidth(
+    toWinAnsiSafe(companyNameClean ? `u.p. ${input.payerName}` : input.payerName),
+    companyNameClean ? fontRegular : fontBold,
+    companyNameClean ? 9 : 11,
+    leftTextMaxWidth,
+  );
+  const extraPayerLines =
+    Math.max(0, wrappedCompanyLines.length + wrappedPayerLines.length - 1) +
+    (formattedNpwp ? 1 : 0);
+
   const metaBoxTop = y;
-  const metaBoxHeight = 128;
+  const metaBoxHeight = 128 + extraPayerLines * 14;
   page.drawRectangle({
     x: marginX,
     y: metaBoxTop - metaBoxHeight,
@@ -484,14 +503,52 @@ export async function generateReceiptPdf(input: ReceiptPdfInput): Promise<Genera
     color: inkMuted,
   });
   ly -= 16;
-  page.drawText(toWinAnsiSafe(track(input.payerName)), {
-    x: leftX + 14,
-    y: ly,
-    size: 11,
-    font: fontBold,
-    color: inkDark,
-  });
-  ly -= 15;
+  if (companyNameClean) {
+    track(companyNameClean);
+    for (const line of wrappedCompanyLines) {
+      page.drawText(line, {
+        x: leftX + 14,
+        y: ly,
+        size: 10,
+        font: fontBold,
+        color: inkDark,
+      });
+      ly -= 13;
+    }
+    track(`u.p. ${input.payerName}`);
+    for (const line of wrappedPayerLines) {
+      page.drawText(line, {
+        x: leftX + 14,
+        y: ly,
+        size: 9,
+        font: fontRegular,
+        color: inkDark,
+      });
+      ly -= 13;
+    }
+  } else {
+    track(input.payerName);
+    for (const line of wrappedPayerLines) {
+      page.drawText(line, {
+        x: leftX + 14,
+        y: ly,
+        size: 11,
+        font: fontBold,
+        color: inkDark,
+      });
+      ly -= 15;
+    }
+  }
+  if (formattedNpwp) {
+    page.drawText(toWinAnsiSafe(track(`NPWP: ${formattedNpwp}`)), {
+      x: leftX + 14,
+      y: ly,
+      size: 8.5,
+      font: fontBold,
+      color: inkMuted,
+    });
+    ly -= 14;
+  }
   if (input.payerEmail) {
     page.drawText(toWinAnsiSafe(track(input.payerEmail)), {
       x: leftX + 14,

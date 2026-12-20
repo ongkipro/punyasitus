@@ -232,7 +232,7 @@ SEO-friendly slugs:
 - Uniqueness is per tenant and namespace (pages at root, posts, catalog items, each taxonomy), including reserved prefixes and former slugs. Automatic generation appends -2, -3 on conflict; a manually typed conflicting slug returns 422 with a suggested alternative instead of silently changing it.
 - Slugs are freely editable until first publication. After that, a change needs confirmation; the old row in resource_slugs becomes former (is_current = false) and the new current row is inserted in the same transaction. Former slugs of a published resource answer GET/HEAD with one 308 to the current URL (preserving validated query), never a chain. If the resource is unpublished, trashed or deleted, former slugs return 404. Reverting to a former slug flips that row back to current. Reusing another resource's former slug requires an explicit release confirmation that old links will point to the new content.
 - The page selected as homepage is served at /; its /{slug} 308s to /. Sitemap, canonical, OG and internal links always use the current URL.
-- This is automatic former-slug handling for the same resource. Owner-managed bounded migration redirects (exact path, internal target, max 500) are deferred to release 1.1 in section 15.7 (REQ-067, DEC-035 C16); regex/wildcard, external-target and cross-domain rules remain excluded (NG-7).
+- This is automatic former-slug handling for the same resource. Owner-managed bounded migration redirects (exact path, internal target, max 500) and the privacy-preserving 404 monitor ship in v1.0 M2 in section 15.7 (REQ-067, DEC-049); regex/wildcard, external-target and cross-domain rules remain excluded (NG-7).
 
 ### 7.2 Storage quota and upload limits (REQ-064)
 
@@ -358,7 +358,7 @@ Indonesia is the current content/locale baseline. Admin labels and errors use Ba
 
 Each group has its own Save action, field errors, unsaved indicator, version and last-saved timestamp. Never show success until persistence succeeds. Public configuration has Save draft and Publish actions; show which version is live. Preserve input after 422/network failure; 409 offers reload and manual reconciliation. Settings APIs allowlist fields by group and role. Do not render secret values, Cloudflare tokens, SMTP credentials or Coolify controls inside tenant settings.
 
-Tenant settings owns locale/timezone and reading/SEO defaults. Identity/contact fields may extend the existing identity schema; do not create duplicate settings authorities. Site visibility affects robots/meta/sitemap consistently. Reserved homepage/blog/catalog routes cannot collide. There is no arbitrary permalink format in v1; the bounded migration redirect manager in section 15.7 (`REQ-067`) is deferred to release 1.1 (`DEC-035 C16`), while automatic single-hop `308` former-slug redirects (`REQ-061`) ship in M1.
+Tenant settings owns locale/timezone and reading/SEO defaults. Identity/contact fields may extend the existing identity schema; do not create duplicate settings authorities. Site visibility affects robots/meta/sitemap consistently. Reserved homepage/blog/catalog routes cannot collide. There is no arbitrary permalink format in v1; the bounded migration redirect manager and 404 monitor in section 15.7 (`REQ-067`) ship in v1.0 M2 (`DEC-049`), alongside automatic single-hop `308` former-slug redirects (`REQ-061`) ship in M1.
 
 ### 11.3 Blog and taxonomy (REQ-009, REQ-045)
 

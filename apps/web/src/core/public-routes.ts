@@ -74,6 +74,7 @@ import {
 import { findResourceSlug } from "@punyasitus/db/identifiers/index";
 import { resolveTenantByHost } from "@punyasitus/db/routing/index";
 import { CACHE_VERSION_HEADER_NAME } from "./cache.ts";
+import { evaluatePublicRedirectOrRecord404 } from "./redirects.ts";
 import {
   loadPublishedTenantShellData,
   type TenantShellData,
@@ -308,7 +309,8 @@ export interface PublicImmediateResponseResult {
     | "former_slug_redirect"
     | "homepage_slug_redirect"
     | "mixed_case_slug_redirect"
-    | "page_one_redirect";
+    | "page_one_redirect"
+    | "manual_redirect";
 }
 
 export interface PublicPageRenderResult {
@@ -1813,6 +1815,37 @@ function buildFloatingWaModel(params: {
   };
 }
 
+async function resolveManualRedirectOrNotFound(params: {
+  readonly request: Request;
+  readonly scope: ResolvedPublicTenantScope;
+  readonly shell: TenantShellData;
+  readonly currentPath: string;
+  readonly heading?: string;
+  readonly message?: string;
+}): Promise<PublicImmediateResponseResult | PublicBrandedNotFoundResult> {
+  const evaluated = await evaluatePublicRedirectOrRecord404({
+    request: params.request,
+    tenant: params.scope.tenant,
+    tenantDb: params.scope.tenantDb,
+    primaryOrigin: params.scope.verifiedOrigin.origin,
+    pathname: params.currentPath,
+  });
+  if (evaluated.matched) {
+    return {
+      kind: "response",
+      reason: "manual_redirect",
+      response: evaluated.response,
+    };
+  }
+  return buildBrandedNotFoundResult({
+    scope: params.scope,
+    shell: params.shell,
+    currentPath: params.currentPath,
+    heading: params.heading,
+    message: params.message,
+  });
+}
+
 function buildBrandedNotFoundResult(params: {
   readonly scope: ResolvedPublicTenantScope;
   readonly shell: TenantShellData;
@@ -2169,7 +2202,8 @@ export async function resolvePublicPageRoute(
   if (!isHomepageRequest) {
     const inspected = inspectSingleSlugParam(rawTrimmed);
     if (inspected.kind === "invalid") {
-      return buildBrandedNotFoundResult({
+      return resolveManualRedirectOrNotFound({
+        request,
         scope,
         shell,
         currentPath: reqUrl?.pathname ?? `/${rawTrimmed}`,
@@ -2210,8 +2244,9 @@ export async function resolvePublicPageRoute(
           ),
         };
       }
-      // Target unpublished, trashed, or deleted -> MUST return 404 (NOT 308!)
-      return buildBrandedNotFoundResult({
+      // Target unpublished, trashed, or deleted -> check manual redirect else 404 (NOT former-slug 308!)
+      return resolveManualRedirectOrNotFound({
+        request,
         scope,
         shell,
         currentPath: `/${normalizedSlug}`,
@@ -2233,7 +2268,8 @@ export async function resolvePublicPageRoute(
 
     const pageDto = pageRow ? extractPublishedPageDto(pageRow) : null;
     if (!pageRow || !pageDto) {
-      return buildBrandedNotFoundResult({
+      return resolveManualRedirectOrNotFound({
+        request,
         scope,
         shell,
         currentPath: `/${normalizedSlug}`,
@@ -2497,7 +2533,8 @@ export async function resolveBlogListingRoute(
   });
 
   if (!shell.site.blogEnabled) {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: "/blog",
@@ -2706,7 +2743,8 @@ export async function resolveBlogDetailRoute(
   });
 
   if (!shell.site.blogEnabled) {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: reqUrl?.pathname ?? "/blog",
@@ -2717,7 +2755,8 @@ export async function resolveBlogDetailRoute(
 
   const inspected = inspectSingleSlugParam(rawSlug);
   if (inspected.kind === "invalid") {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: reqUrl?.pathname ?? "/blog",
@@ -2755,7 +2794,8 @@ export async function resolveBlogDetailRoute(
         ),
       };
     }
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: `/blog/${normalizedSlug}`,
@@ -2776,7 +2816,8 @@ export async function resolveBlogDetailRoute(
 
   const postDto = postRow ? extractPublishedPostDto(postRow) : null;
   if (!postRow || !postDto) {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: `/blog/${normalizedSlug}`,
@@ -3081,7 +3122,8 @@ export async function resolveOfferingListingRoute(
   });
 
   if (!shell.site.catalogEnabled) {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: descriptor.prefix,
@@ -3310,7 +3352,8 @@ export async function resolveOfferingDetailRoute(
   });
 
   if (!shell.site.catalogEnabled) {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: reqUrl?.pathname ?? descriptor.prefix,
@@ -3321,7 +3364,8 @@ export async function resolveOfferingDetailRoute(
 
   const inspected = inspectSingleSlugParam(rawSlug);
   if (inspected.kind === "invalid") {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: reqUrl?.pathname ?? descriptor.prefix,
@@ -3361,7 +3405,8 @@ export async function resolveOfferingDetailRoute(
         ),
       };
     }
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: `${descriptor.prefix}/${normalizedSlug}`,
@@ -3383,7 +3428,8 @@ export async function resolveOfferingDetailRoute(
 
   const offeringDto = offeringRow ? extractPublishedOfferingDto(offeringRow) : null;
   if (!offeringRow || !offeringDto || offeringDto.data.offeringType !== offeringType) {
-    return buildBrandedNotFoundResult({
+    return resolveManualRedirectOrNotFound({
+      request,
       scope,
       shell,
       currentPath: `${descriptor.prefix}/${normalizedSlug}`,
