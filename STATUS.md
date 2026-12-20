@@ -1,32 +1,27 @@
 # Status — punyasitus
 
-Updated: 2026-12-15
+Updated: 2026-12-21
 Status: Active
 State: INTEGRATING
 Review-Risk: R3
 Independent-Review: PASS
-Primary-Worker: agy-supervisor
-Independent-Reviewer: pi-claude-sonnet-5-5
-Independent-Review-Head: 5a5ad9c
+Primary-Worker: omp-gemini-4-neon
+Independent-Reviewer: claude-cli-sonnet
+Independent-Review-Head: 82d80a9
 
 ## Now
 
-**109 / 110 roadmap tasks (99.1% total — 100.0% of all M1 + M2 Launch Scope!) + Pre-Live Security & CLS Hardening Batch (`SEC-001..SEC-006`, `M1-FU-03`/`07`/`08`) + 4 / 4 Hosted GitHub Actions Workflows GREEN (`6a4d6c1`, re-verified on `b66183f`) on `origin/main`:**
+**110 / 110 roadmap tasks (100.0% of all M1 + M2 scope, including `TASK-062` & gap-review item `B6` per `DEC-049`) + Pre-Live Security & CLS Hardening (`SEC-001..SEC-006`, `M1-FU-01..08`) + Claude Sonnet R3 `VERDICT: APPROVE` (`f76c84b`, checkpoint `82d80a9`) verified locally on `main` (unpushed):**
 - **Wave 0–6 (85/85 — 100% M1):** Complete core multi-tenant SaaS platform (`TASK-063` M1 Integration Checkpoint `086b018`).
-- **Wave 7 (22/22 — 100% M2):** Complete M2 verticals, AI writing/onboarding, Insights, Tenant MCP + OAuth 2.1, Agency Portal, Affiliate program, Plugin Store, Vehicle Showroom, M2 Vertical Presets, and all 5 Frozen-Core official plugins (`seo-ai-autopilot`, `bio-links`, `wa-cs-rotator`, `wp-importer`, `lead-notifier`).
-- **Wave 8 (2/2 — 100% Security & Release Gates):** `TASK-078` (`5faaa13`, R3 — OWASP ASVS 5.0 L2, 375-route surface enumeration, `workerd` BOLA suite, hardened `.github/workflows/security.yml`) and `TASK-038` (`65439cb`, R3 — Full Production Release Gate M1+M2, 5-run mobile lab, 12-route No-JS + Schema.org E2E gate, standalone SQLite + `workerd` product-code backup/restore & `DEC-022` tombstone replay proof, `.github/workflows/release-gate.yml`, valid `RELEASE.md`).
-- **Pre-Live Hardening Complete (`5cb5de1`, `1da5819`, `04e885a`, `5a5ad9c`, `6a4d6c1`):** Resolved all 6 tracked security findings (`SEC-001..SEC-006`) + `M1-FU-08` (cold mobile CLS `0.1118 -> 0.0000`, waiver permanently removed) + OWASP ZAP baseline CSP tightening (explicit `base-uri`/`form-action`/`frame-ancestors 'none'` on neutral state pages, zero bare `https:` wildcards & strict `style-src 'self'` on `app`/`console`, `Permissions-Policy`, `/_astro/*` `nosniff`, `method="post"` on auth forms).
-- **Hosted GitHub Actions Re-Verification (`b66183f`, 2026-12-14 — `4 / 4 SUCCESS`):** `CI` (`49146848010`), `Security Assurance` (`49146848047`), `Production Release Gate` (`49146847985`), `Staged Release Dry-Run` (`49146848124`). `b66183f` repaired test-only defects: wall-clock-dependent session expiry in `task-086`/`task-107` (failing since ~2026-12-08), 60 s Vitest timeouts for slow hosts, and the `task-101` Frozen Core check (deny-list, as `task-099`/`task-100`). Local: 1099 unit + 470 `workerd` integration tests PASS. Repository is now public (DEC-044); hosted Actions had been blocked by the private-repo billing limit.
-- **Hosted GitHub Actions Verification (`6a4d6c1`, 2026-11-25 — `4 / 4 SUCCESS`):**
-  - `CI` (`45577200650`): `SUCCESS` (all 110 unit files + all 94 `workerd` integration files + Wrangler dry-run + M1 Gate)
-  - `Security Assurance (ASVS L2, BOLA & OWASP ZAP)` (`45577200637`): `SUCCESS` (375-route parity + `workerd` BOLA + local DAST `0` alerts + **OWASP ZAP Baseline `PASS: 65, FAIL-NEW: 0, WARN-NEW: 0, INFO: 0, IGNORE: 6`**)
-  - `Staged Release Dry-Run` (`45577200654`): `SUCCESS`
-  - `Production Release Gate (M1 + M2)` (`45577200732`): `SUCCESS` (**`chromium=PASSED, firefox=PASSED, webkit=PASSED`**, 54 screenshots, strict zero-waiver 5-run mobile lab `LCP p50=460ms / p95=476ms / CLS p50=0 / p95=0 / max=0`, backup/restore drill `rtoMs=82ms`)
+- **Wave 7 (23/23 — 100% M2, `DEC-049`):** Complete M2 verticals, **`TASK-062` SEO Redirects & 404 Monitor (`REQ-067`, tenant migration `0025`, owner/admin APIs, `base-nova` UI, public 301/308 & 200-path/30d 404 monitor)**, **`B6` Optional Receipt Bookkeeping Profile (`REQ-081`, platform migration `0034`, 15/16-digit NPWP, immutable receipt snapshots, wrapped non-PKP PDF)**, AI writing/onboarding, Insights, Tenant MCP + OAuth 2.1, Agency Portal, Affiliate program, Plugin Store, Vehicle Showroom, M2 Vertical Presets, and all 5 Frozen-Core official plugins.
+- **Wave 8 (2/2 — 100% Security & Release Gates):** `TASK-078` (OWASP ASVS 5.0 L2, `382`-route surface inventory, 50-endpoint cross-tenant BOLA, `0` DAST alerts, ZAP baseline workflow) and `TASK-038` (110/110 static release gate, strict zero-waiver 5-run mobile lab `LCP p50=532ms / CLS p50=0 / p95=0 / max=0`, isolated SQLite + `workerd` backup/restore & `DEC-022` tombstone replay drill `rtoMs=2154ms`, valid `RELEASE.md`).
+- **Final Local Verification (`f76c84b`, 2026-12-21):** `pnpm spec:check` (110 REQs / 110 tasks / 124 MD files / 15 tests PASS), `codemap --check` (89 members / 1586 files PASS), `pnpm lint` (0 errors), `pnpm typecheck` (786 files, 0 errors), `pnpm test:unit` (112/112 files, 1,109/1,109 PASS), `pnpm test:integration` (97/97 `workerd` files, 474/474 PASS incl. `task-046` wall-clock fix), `pnpm build` (Astro SSR Worker + Wrangler dry-run PASS), `pnpm test:security` (382 routes, 50 BOLA, 0 DAST alerts PASS), `tests/task-062/e2e.mjs` (360/768/1440px Playwright PASS), `tests/performance/release-lab.mjs` (strict 0-waiver CLS=0 PASS), `actionlint` (4/4 workflows PASS), and R3 independent review (`ai-ask review gemini` -> `claude-cli-sonnet`: `VERDICT: APPROVE`).
+- **Prior Hosted GitHub Actions Baseline (`6a4d6c1` & `b66183f`):** `4 / 4 SUCCESS` (`CI`, `Security Assurance` incl. OWASP ZAP Baseline `PASS: 65 / FAIL: 0 / WARN: 0`, `Staged Release Dry-Run`, `Production Release Gate` incl. Chromium/Firefox/WebKit 54 screenshots). Local `f76c84b`..HEAD is not pushed to `origin/main` yet; push awaits owner authorization.
 
 ## Next
 
-1. **External Staging, Provider & Legal Gates (`EXT-01..EXT-10` — ONLY remaining pre-launch gates):** `EXT-01` is PARTIAL (2026-12-15): staging D1 `punyasitus-platform-staging` (migrated) and Queues `punyasitus-jobs-staging`/`-dlq-staging` exist on the `punyasitus` account and `wrangler.jsonc` declares `env.staging` (dry-run PASS); R2 awaits owner enablement in the dashboard; nothing is deployed. Execute only with explicit owner authorization against live Cloudflare Workers Paid, SaaS zone (`situsku.click` DCV/O2O/Trust+), Google OAuth, Cloudflare Email Sending (`notif.punyasitus.com`), AutoLaris relay, Indonesian legal/PSE/UU PDP review (`DEC-047`), and live staging ZAP full active scan. (All 6 security findings `SEC-001..SEC-006` and all 8 pre-staging polish items `M1-FU-01..M1-FU-08` are now `RESOLVED_VERIFIED`; ASVS 5.0 L2 has **0 `FINDING_REOPEN_REQUIRED`** rows.)
-2. **Release 1.1 (`TASK-062`):** Owner Redirect Manager & 404 Monitor remains explicitly deferred to Release 1.1 per `DEC-035 C16`.
+1. **External Staging, Provider & Legal Gates (`EXT-01..EXT-10` — ONLY remaining pre-launch gates):** `EXT-01` is PARTIAL (2026-12-15): staging D1 `punyasitus-platform-staging` (apply `0034_tenant_billing_profile.sql` on next authorized staging run) and Queues `punyasitus-jobs-staging`/`-dlq-staging` exist on the `punyasitus` account and `wrangler.jsonc` declares `env.staging` (dry-run PASS); R2 awaits owner enablement in the dashboard; nothing is deployed. Execute only with explicit owner authorization against live Cloudflare Workers Paid, SaaS zone (`situsku.click` DCV/O2O/Trust+), Google OAuth, Cloudflare Email Sending (`notif.punyasitus.com`), AutoLaris relay, Indonesian legal/PSE/UU PDP review (`DEC-047`), and live staging ZAP full active scan.
+2. **Optional Push to `origin/main`:** Push local `main` commits when Paduka Ongki explicitly authorizes pushing so hosted GitHub Actions re-verifies `4 / 4` workflows on the 110/110 head.
 
 ## Blockers
 
