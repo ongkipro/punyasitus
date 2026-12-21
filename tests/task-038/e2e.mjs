@@ -117,8 +117,8 @@ async function main() {
 
   // 1. Static gate assertions
   assert(
-    staticReport.checks?.taskCoverage?.totalReleaseTasks === 109,
-    `Expected 109 release tasks, got ${String(staticReport.checks?.taskCoverage?.totalReleaseTasks)}`,
+    staticReport.checks?.taskCoverage?.totalReleaseTasks === 110,
+    `Expected 110 release tasks, got ${String(staticReport.checks?.taskCoverage?.totalReleaseTasks)}`,
   );
   assert(
     staticReport.checks?.officialPlugins?.registeredCount === 5,
